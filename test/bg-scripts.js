@@ -2,7 +2,7 @@
 'use strict';
 
 // Background scripts: the pasted files are current and ES5, the csdm-graph
-// format converts to csdmflow source that compiles, and bso-cluster walks a
+// format converts to csdmflow source that compiles, and bso-visualizer walks a
 // mocked instance to the cluster it should, by lib/walk.js's rules.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -140,7 +140,7 @@ check('walk: links the rules do not allow stay out', () => {
   eq(g.nodes.map(n => n.id), ['bso', 'si']);
 });
 
-// --- bso-cluster on a mocked instance ----------------------------------------
+// --- bso-visualizer on a mocked instance ----------------------------------------
 
 const HIER = {
   service_offering: SVC,
@@ -228,9 +228,15 @@ function mockInstance(instanceName = 'dev12345') {
       .map(([sys_id, group]) => ({ sys_id, group })),
     cmdb_group_contains_qb_query: [{ sys_id: 'qb1', group: 'grp-2' }],
     cmdb_group_contains_ci: [],
+    label: [
+      { sys_id: 'a'.repeat(32), name: 'CSDM transport', active: 'true', viewable_by: 'everyone' },
+      { sys_id: 'b'.repeat(32), name: 'Mine', active: 'false', viewable_by: 'me' },
+    ],
+    // dcg-man1 carries the tag already
+    label_entry: [{ sys_id: 'le0', label: 'a'.repeat(32), table: 'cmdb_ci_query_based_service', table_key: 'dcg-man1' }],
   };
 
-  const queries = [];
+  const queries = [], writes = [];
   class GlideRecord {
     constructor(table) {
       this.table = table;
@@ -251,6 +257,15 @@ function mockInstance(instanceName = 'dev12345') {
     getClassDisplayValue() { const cls = this.hits ? this.row().sys_class_name : this.table; return LABEL[cls] || cls; }
     isValid() { return this.table in HIER || this.table in db; }
     getUniqueValue() { return this.row().sys_id; }
+    getDisplayValue() { const r = this.row(); return r.name || r.group_name || r.sys_id; }
+    initialize() { this.fields = {}; }
+    setValue(f, v) { this.fields[f] = v; }
+    insert() {
+      writes.push([this.table, this.fields]);
+      const id = `new${writes.length}`;
+      (db[this.table] = db[this.table] || []).push({ sys_id: id, ...this.fields });
+      return id;
+    }
   }
   // counts per group of the conditions' rows; only what links() asks of it
   class GlideAggregate extends GlideRecord {
@@ -281,21 +296,21 @@ function mockInstance(instanceName = 'dev12345') {
       getProperty: k => ({ instance_name: instanceName, 'glide.servlet.uri': 'https://wrong.example.com/' })[k],
     },
   };
-  return { context, out, queries, db };
+  return { context, out, queries, db, writes };
 }
 
 // settings: {NAME: 'js value'} for the lines at the top of the script
 // instanceName: the instance's instance_name property
 function runScript(file, settings, instanceName) {
-  const { context, out, queries, db } = mockInstance(instanceName);
+  const { context, out, queries, db, writes } = mockInstance(instanceName);
   let code = fs.readFileSync(path.join(pasteDir, file), 'utf8');
   for (const [k, v] of Object.entries(settings)) code = code.replace(new RegExp(`^var ${k} = [\\s\\S]*?;`, 'm'), `var ${k} = ${v};`);
   vm.runInNewContext(code, context);
-  return Object.assign(out.join('\n'), { queries, db });
+  return Object.assign(out.join('\n'), { queries, db, writes });
 }
-const runCluster = (settings, instanceName) => runScript('bso-cluster.js', settings, instanceName);
+const runCluster = (settings, instanceName) => runScript('bso-visualizer.js', settings, instanceName);
 
-check('bso-cluster: walks the cluster around an offering', () => {
+check('bso-visualizer: walks the cluster around an offering', () => {
   const text = runCluster({ ROOT: "'SO0001'" });
   const g = CsdmGraph.parse(text);
   eq(g.nodes.map(x => x.id).sort(), ['app', 'bs', 'bso', 'dcg-dr', 'dcg-dr:cmdb_ci_win_server',
@@ -323,24 +338,24 @@ check('bso-cluster: walks the cluster around an offering', () => {
   eq(g.warnings, []);
 });
 
-check('bso-cluster: reads a ring at a time', () => {
+check('bso-visualizer: reads a ring at a time', () => {
   // one query per table per ring, not one per record
   const { queries } = runCluster({ ROOT: "'SO0001'" });
   ok(queries.length < 60, `${queries.length} queries`);
 });
 
-check('bso-cluster: group members are counted, never read', () => {
+check('bso-visualizer: group members are counted, never read', () => {
   const { queries } = runCluster({ ROOT: "'SO0001'" });
   eq(queries.filter(t => t === 'svc_ci_assoc').length, 3); // one aggregate per ring holding groups
 });
 
-check('bso-cluster: a tech offering is refused', () => {
+check('bso-visualizer: a tech offering is refused', () => {
   const text = runCluster({ ROOT: "'SO0002'" });
   ok(/Windows Server Support \(SO0002\) is a TMSO, not a BSO\. Please provide a BSO\./.test(text), text);
   ok(!/--- csdmflow ---/.test(text), 'drew it anyway');
 });
 
-check('bso-cluster: every box links to its record on the instance', () => {
+check('bso-visualizer: every box links to its record on the instance', () => {
   const text = runCluster({ ROOT: "'SO0001'" });
   const src = /--- csdmflow ---\n([\s\S]*?)\n\*\*\* Script: --- playground/.exec(text)[1];
   const { ents } = parseCsdm(src);
@@ -357,24 +372,24 @@ check('bso-cluster: every box links to its record on the instance', () => {
   eq(compileCsdm(src).warnings, []);
 });
 
-check('bso-cluster: no usable instance address, no links, no failure', () => {
+check('bso-visualizer: no usable instance address, no links, no failure', () => {
   for (const name of [null, '', 'dev 1', 'evil.com/x', 'javascript:alert(1)//']) {
     const src = /--- csdmflow ---\n([\s\S]*?)\n\*\*\* Script: --- playground/.exec(runCluster({ ROOT: "'SO0001'" }, name))[1];
     ok(!/^link /m.test(src), `links with instance_name ${JSON.stringify(name)}`);
   }
 });
 
-check('bso-cluster: a run says first which version of the script it is', () => {
+check('bso-visualizer: a run says first which version of the script it is', () => {
   const text = runCluster({ ROOT: "'SO9999'" });
-  const version = /^var SCRIPT_VERSION = '(\w{8})';$/m.exec(fs.readFileSync(path.join(pasteDir, 'bso-cluster.js'), 'utf8'))[1];
-  eq(text.split('\n')[0], `*** Script: bso-cluster version ${version}`);
+  const version = /^var SCRIPT_VERSION = '(\w{8})';$/m.exec(fs.readFileSync(path.join(pasteDir, 'bso-visualizer.js'), 'utf8'))[1];
+  eq(text.split('\n')[0], `*** Script: bso-visualizer version ${version}`);
 });
 
-check('bso-cluster: an unknown offering says so', () => {
+check('bso-visualizer: an unknown offering says so', () => {
   ok(/No service offering with sys_id or number "SO9999"/.test(runCluster({ ROOT: "'SO9999'" })), 'no message');
 });
 
-check('bso-cluster: the printed source compiles and renders', () => {
+check('bso-visualizer: the printed source compiles and renders', () => {
   const src = /--- csdmflow ---\n([\s\S]*?)\n\*\*\* Script: --- playground/.exec(runCluster({ ROOT: "'SO0001'" }))[1];
   const c = compileCsdm(src);
   eq(c.warnings, []);
@@ -458,7 +473,7 @@ check('bso-transport: checks each offering against its service, by number', () =
   ok(t.includes('warning: Windows Server Support (SO0002) is a TMSO, not a BSO; left out.'), t);
   ok(t.includes('warning: No service offering with sys_id or number "SO9999" (Ghost); left out.'), t);
   ok(t.includes('warning: The offering SO0004 is called "Network Access" here, not "Network Acces".'), t);
-  ok(t.includes('warning: Email "Standard", EU (SO0001) is not an offering of Windows Server Management (BSN0002); transported anyway.'), t);
+  ok(t.includes('warning: Email "Standard", EU (SO0001) is not an offering of Windows Server Management (BSN0002); taken anyway.'), t);
   ok(t.includes('warning: No service with number Nowhere (BSN9999), so its offerings are not checked against it.'), t);
   ok(t.includes('Transport of 2 offerings:'), t);
 });
@@ -470,12 +485,70 @@ check('bso-transport: an unusable SERVICES says what is wrong', () => {
   ok(/SERVICES\[0\] is not a service object/.test(t), t);
   ok(/The service Email \(BSN0001\) has no offerings/.test(t), t);
   ok(/Offering 1 of Email \(BSN0001\) has no number/.test(t), t);
-  ok(/No business service offerings to transport/.test(t), t);
+  ok(/No business service offerings to take/.test(t), t);
 });
 
 check('bso-transport: a run says first which version of the script it is', () => {
   const version = /^var SCRIPT_VERSION = '(\w{8})';$/m.exec(fs.readFileSync(path.join(pasteDir, 'bso-transport.js'), 'utf8'))[1];
   eq(runTransport({}).split('\n')[0], `*** Script: bso-transport version ${version}`);
+});
+
+// --- bso-tag on the same mocked instance ------------------------------------
+
+const TAG = "'" + 'a'.repeat(32) + "'";
+const runTag = (settings) => runScript('bso-tag.js', settings);
+const strip = text => text.replace(/\*\*\* Script: /g, '');
+
+check('bso-tag: a dry run says what it would tag and writes nothing', () => {
+  const text = runTag({ SERVICES: services([EMAIL]), TAG });
+  const t = strip(text);
+  eq(text.writes, []);
+  ok(t.includes('Dry run: nothing is written. Set DRY_RUN = false to tag.'), t);
+  ok(t.includes('Tag "CSDM transport" on the records of 2 offerings:\n  Email (BSN0001): Email "Standard", EU (SO0001), Network Access (SO0004)'), t);
+  ok(t.includes('cmdb_group: 4 to tag, 0 tagged already\ncmdb_group_contains_encoded_query: 4 to tag, 0 tagged already\n' +
+    'cmdb_ci_query_based_service: 3 to tag, 1 tagged already\ncmdb_ci_service_discovered: 2 to tag, 0 tagged already\n' +
+    'cmdb_ci_service_calculated: 1 to tag, 0 tagged already\ncmdb_rel_ci: 8 to tag, 0 tagged already'), t);
+  ok(t.includes('Would tag 22 records; 1 had the tag already.'), t);
+});
+
+check('bso-tag: only an explicit DRY_RUN = false writes', () => {
+  for (const v of ["'false'", '0', 'null', 'undefined']) eq(runTag({ SERVICES: services([EMAIL]), TAG, DRY_RUN: v }).writes, []);
+});
+
+check('bso-tag: tags the records that lack the tag, one label_entry each', () => {
+  const text = runTag({ SERVICES: services([EMAIL]), TAG, DRY_RUN: 'false' });
+  const t = strip(text);
+  ok(text.writes.every(([table]) => table === 'label_entry'), 'wrote to another table');
+  const keys = text.writes.map(([, f]) => f.table_key).sort();
+  eq(keys.length, 22);
+  ok(!keys.includes('dcg-man1'), 'tagged twice');
+  ok(text.writes.every(([, f]) => f.label === 'a'.repeat(32)), 'another tag');
+  const si = text.writes.find(([, f]) => f.table_key === 'si-man')[1];
+  eq([si.table, si.id_display, si.title, si.url], ['cmdb_ci_service_discovered', 'VPN Prod',
+    'cmdb_ci_service_discovered - VPN Prod', 'cmdb_ci_service_discovered.do?sys_id=si-man&sysparm_view=']);
+  eq(text.writes.find(([, f]) => f.table_key === 'grp-1')[1].table, 'cmdb_group');
+  ok(t.includes('cmdb_ci_query_based_service: 3 tagged, 1 tagged already'), t);
+  ok(t.includes('Tagged 22 records; 1 had the tag already.'), t);
+});
+
+check('bso-tag: a wrong or missing tag stops before reading the model', () => {
+  ok(/Set TAG to the sys_id of a tag/.test(runTag({ SERVICES: services([EMAIL]) })), 'no tag');
+  ok(/Set TAG to the sys_id of a tag/.test(runTag({ SERVICES: services([EMAIL]), TAG: "'CSDM transport'" })), 'a name');
+  const text = runTag({ SERVICES: services([EMAIL]), TAG: "'" + 'c'.repeat(32) + "'", DRY_RUN: 'false' });
+  ok(/No tag with sys_id c{32} in the label table/.test(text), text);
+  eq(text.writes, []);
+  const mine = strip(runTag({ SERVICES: services([EMAIL]), TAG: "'" + 'b'.repeat(32) + "'" }));
+  ok(mine.includes('warning: the tag Mine is not active.') && mine.includes('warning: only the owner of the tag Mine sees it'), mine);
+});
+
+check('bso-tag: same input checks as bso-transport', () => {
+  ok(/Fill in SERVICES first/.test(runTag({ TAG })), 'empty');
+  ok(/warning: Windows Server Support \(SO0002\) is a TMSO/.test(runTag({ SERVICES: services([['BSN0002', 'Windows Server Management', [['SO0002', 'Windows Server Support']]]]), TAG })), 'tmso');
+});
+
+check('bso-tag: a run says first which version of the script it is', () => {
+  const version = /^var SCRIPT_VERSION = '(\w{8})';$/m.exec(fs.readFileSync(path.join(pasteDir, 'bso-tag.js'), 'utf8'))[1];
+  eq(runTag({}).split('\n')[0], `*** Script: bso-tag version ${version}`);
 });
 
 console.log(`${failed ? 'FAILED' : 'ok'} — bg-scripts`);

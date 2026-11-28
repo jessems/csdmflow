@@ -39,6 +39,13 @@
     .source summary { cursor: pointer; padding: 14px 24px; font-size: 14px; color: var(--ink-soft); }
     .source summary:hover { color: var(--ink); }
     .source pre { margin: 0; max-height: 460px; overflow: auto; padding: 16px 24px 20px; background: var(--paper-deep); border-top: 1px solid var(--rule); font: 12px/1.65 var(--mono); white-space: pre; }
+    .tool-shot { margin: 0; padding: 20px 24px 18px; background: var(--paper-deep); border-bottom: 1px solid var(--rule); }
+    .tool-shot a.shot-frame { display: block; border: 1px solid var(--rule-strong); border-radius: 8px; overflow: hidden; box-shadow: var(--shadow); background: var(--sheet); transition: border-color .15s ease, transform .15s ease; }
+    .tool-shot a.shot-frame:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .tool-shot img { display: block; width: 100%; height: auto; }
+    .tool-shot figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-top: 12px; font-size: 13.5px; color: var(--ink-soft); line-height: 1.45; }
+    .tool-shot figcaption a { font-weight: 600; color: var(--accent); text-decoration: none; white-space: nowrap; }
+    .tool-shot figcaption a:hover { text-decoration: underline; }
     .tools-more { margin-top: 28px; color: var(--ink-soft); font-size: 14.5px; }
     @media (max-width: 860px) {
       .tool-body { grid-template-columns: minmax(0, 1fr); }
@@ -82,20 +89,29 @@
         </div>
       </div>
 
-      <article class="tool-card" id="bso-cluster">
+      <article class="tool-card" id="bso-visualizer">
         <div class="tool-head">
           <div>
             <span class="tool-kind">Background script · read-only</span>
-            <h3>BSO cluster</h3>
+            <h3>BSO visualizer</h3>
             <p>Draws everything around one business service offering: its service, the service instances it depends on, their tech offerings and dynamic CI groups, and each instance's service map.</p>
           </div>
           <div class="tool-actions">
-            <button class="btn btn-primary" type="button" data-copy="tools/bg-scripts/bso-cluster.js" disabled>Copy script</button>
-            <a class="btn" href="tools/bg-scripts/bso-cluster.js" download="bso-cluster.js">Download .js</a>
-            <a class="btn" href="https://github.com/jessems/csdmflow/blob/main/tools/bg-scripts/bso-cluster.js">Source ↗</a>
+            <button class="btn btn-primary" type="button" data-copy="tools/bg-scripts/bso-visualizer.js" disabled>Copy script</button>
+            <a class="btn" href="tools/bg-scripts/bso-visualizer.js" download="bso-visualizer.js">Download .js</a>
+            <a class="btn" href="https://github.com/jessems/csdmflow/blob/main/tools/bg-scripts/bso-visualizer.js">Source ↗</a>
             <span class="tool-status" role="status" aria-live="polite"></span>
           </div>
         </div>
+        <figure class="tool-shot">
+          <a class="shot-frame" href="editor.html#z=K8ksyUlVUHLNTczMUQguScxLSSxKUeIqLk2CygT7GxgYGBoZmygc2q6QmJybCqKNDIzMdA0NdI2MlLi4nBwVcjOTi_KL89NKdFMrkjMS89JTrRSUfGGCCq5QQSWuYE8FmArdlCKgIpiUgksQqmxBUX4KsnwAkK_EFeIb7K-Qm1pcnJiemZeum19QDLIIxlfwLyiGqinPzEvJLy_WLchJLEnLL8oFKguHCCkEQIXAKhGGIRsEkSpOLSpLLdLNyC8ugcgHgwUUPCACSlwuzu7I3tHNy09JBTkIyVMKfiAxJS5nTw3f4OBAHwXPvGJgKCenairkFhcX5uhmQvm6uam5SalFIO1GCs6eEC0wJ0Ms1oT7CuoyhBYLuBbHgoKczOTEksz8PE2g43QTCwoMDIEqYEysTgFKpiTBlIFYWGxXUDYxsDZSNjG0RncHRFt5KkifDpwNTBpOwIhIBaUsXZBFoJQFChy0pOYUrJCaV5JaVFCUWZyqC1YOUgUXUgBrACaOAIXk_JycxKT8IrDvgIqckfnAlJiTmZeNJS0qKGWUlABTir4-KP3qgRydCQzwvPxyveT8XP3k3JSk-OTM-KTS4sw8YAqIB4aTXkq-fXFlcXxmim2iYZJRsnGKSappmhkwK5goQaxBincizYeKx6dkFifnA4MtNQW3LWbotoCyAw3sMYXag5KlCNgDMz8_LS21CKgFt-nmUNPRMyPVLLBEdz6JQVSSmpyRB8wtObitsIBagVoYUN0eQwPMdAUpT4i0qrA0tagyPimxODUFZi1uy4D5GxJuWIsgQtFTlgyyMLG4OD85PiezuARqT0FiUS7EGbYwf2emqBq7oNutauoK1J6ZogdyW3IO0Jz4vMTcVKBKmF-AJNhl8TCXoaUj1OJvwJ0LdBY4yFOL4HEIKWuJjDqgWjwJA1iOwgwFlcxEmokRhLgtgJUBqKFLpD04AhRskadfcqaRqpFzcqYxzA8olQHVigFYckavR0jMpbAKALdFsLhAqYgIeaMgF25DQX4RsADMyczHbQUwqLjQgknXDsNnXBheBSpCcRU2Q5ArE3zyKUVcWGpRDBMIqAGZglKtACXhAphSaGbjlAYai1GfAOVRy2esSjCKVi7kSpyQAmhpDFSGvRjCrhZ7CYtQC67XwVZDigygDLTswLAIRQpaGnABAA" title="Open this example in the editor">
+            <img src="bso-visualizer.png" alt="BSO visualizer output opened in the csdmflow editor: Email Standard service offering, its business service and portfolio, Exchange Prod and DR service instances, Microsoft Exchange business application, tech offerings, dynamic CI group with member counts, and service map CIs." width="1360" height="640" loading="lazy">
+          </a>
+          <figcaption>
+            <span>Example output for one business service offering (<code>Email Standard</code>), opened from the link the script prints — every box links back to its ServiceNow record.</span>
+            <a href="editor.html#z=K8ksyUlVUHLNTczMUQguScxLSSxKUeIqLk2CygT7GxgYGBoZmygc2q6QmJybCqKNDIzMdA0NdI2MlLi4nBwVcjOTi_KL89NKdFMrkjMS89JTrRSUfGGCCq5QQSWuYE8FmArdlCKgIpiUgksQqmxBUX4KsnwAkK_EFeIb7K-Qm1pcnJiemZeum19QDLIIxlfwLyiGqinPzEvJLy_WLchJLEnLL8oFKguHCCkEQIXAKhGGIRsEkSpOLSpLLdLNyC8ugcgHgwUUPCACSlwuzu7I3tHNy09JBTkIyVMKfiAxJS5nTw3f4OBAHwXPvGJgKCenairkFhcX5uhmQvm6uam5SalFIO1GCs6eEC0wJ0Ms1oT7CuoyhBYLuBbHgoKczOTEksz8PE2g43QTCwoMDIEqYEysTgFKpiTBlIFYWGxXUDYxsDZSNjG0RncHRFt5KkifDpwNTBpOwIhIBaUsXZBFoJQFChy0pOYUrJCaV5JaVFCUWZyqC1YOUgUXUgBrACaOAIXk_JycxKT8IrDvgIqckfnAlJiTmZeNJS0qKGWUlABTir4-KP3qgRydCQzwvPxyveT8XP3k3JSk-OTM-KTS4sw8YAqIB4aTXkq-fXFlcXxmim2iYZJRsnGKSappmhkwK5goQaxBincizYeKx6dkFifnA4MtNQW3LWbotoCyAw3sMYXag5KlCNgDMz8_LS21CKgFt-nmUNPRMyPVLLBEdz6JQVSSmpyRB8wtObitsIBagVoYUN0eQwPMdAUpT4i0qrA0tagyPimxODUFZi1uy4D5GxJuWIsgQtFTlgyyMLG4OD85PiezuARqT0FiUS7EGbYwf2emqBq7oNutauoK1J6ZogdyW3IO0Jz4vMTcVKBKmF-AJNhl8TCXoaUj1OJvwJ0LdBY4yFOL4HEIKWuJjDqgWjwJA1iOwgwFlcxEmokRhLgtgJUBqKFLpD04AhRskadfcqaRqpFzcqYxzA8olQHVigFYckavR0jMpbAKALdFsLhAqYgIeaMgF25DQX4RsADMyczHbQUwqLjQgknXDsNnXBheBSpCcRU2Q5ArE3zyKUVcWGpRDBMIqAGZglKtACXhAphSaGbjlAYai1GfAOVRy2esSjCKVi7kSpyQAmhpDFSGvRjCrhZ7CYtQC67XwVZDigygDLTswLAIRQpaGnABAA">Open in editor ↗</a>
+          </figcaption>
+        </figure>
         <div class="tool-body">
           <section>
             <h4>How to run it</h4>
@@ -132,7 +148,7 @@
         </div>
         <details class="source">
           <summary>Show the script</summary>
-          <pre data-source="tools/bg-scripts/bso-cluster.js">Loading…</pre>
+          <pre data-source="tools/bg-scripts/bso-visualizer.js">Loading…</pre>
         </details>
       </article>
 
@@ -193,6 +209,58 @@ The names are there to read; the numbers decide. A warning says when a name diff
         <details class="source">
           <summary>Show the script</summary>
           <pre data-source="tools/bg-scripts/bso-transport.js">Loading…</pre>
+        </details>
+      </article>
+
+      <article class="tool-card" id="bso-tag">
+        <div class="tool-head">
+          <div>
+            <span class="tool-kind">Background script · writes tags · dry run by default</span>
+            <h3>BSO tag</h3>
+            <p>Tags the records that carry the modelling around business service offerings: the same records BSO transport lists. Filter any list by the tag to find them, or to export them.</p>
+          </div>
+          <div class="tool-actions">
+            <button class="btn btn-primary" type="button" data-copy="tools/bg-scripts/bso-tag.js" disabled>Copy script</button>
+            <a class="btn" href="tools/bg-scripts/bso-tag.js" download="bso-tag.js">Download .js</a>
+            <a class="btn" href="https://github.com/jessems/csdmflow/blob/main/tools/bg-scripts/bso-tag.js">Source ↗</a>
+            <span class="tool-status" role="status" aria-live="polite"></span>
+          </div>
+        </div>
+        <div class="tool-body">
+          <section>
+            <h4>How to run it</h4>
+            <ol>
+              <li>Create the tag if you don't have one yet, and copy its sys_id from the <code>label</code> table.</li>
+              <li>Open <b>System Definition › Scripts - Background</b>, in the <b>global</b> scope.</li>
+              <li>Paste the script, fill in <code>SERVICES</code> (the same object as BSO transport takes) and set <code>TAG</code> to the tag's sys_id.</li>
+              <li>Select <b>Run script</b>. It's a dry run: it says per table how many records it would tag and how many have the tag already.</li>
+              <li>When that looks right, set <code>DRY_RUN = false</code> and run it again.</li>
+            </ol>
+            <h4>What it prints</h4>
+            <ul>
+              <li><b>Per table</b>: <code>cmdb_group</code>, <code>cmdb_group_contains_encoded_query</code>, <code>cmdb_ci_query_based_service</code>, the service instances per class and <code>cmdb_rel_ci</code>, how many records it tags (or would) and how many had the tag already.</li>
+              <li><b>Warnings</b> for the same input checks as BSO transport, and for a tag that's inactive or only visible to its owner.</li>
+            </ul>
+            <h4>What it writes</h4>
+            <p>Only with <code>DRY_RUN = false</code>: one <code>label_entry</code> per record that doesn't carry the tag yet. It never removes a tag and changes no other record, so running it twice is harmless.</p>
+          </section>
+          <section>
+            <h4>Settings</h4>
+            <table class="settings">
+              <tbody>
+                <tr><th>SERVICES</th><td>The business services and their offerings, exactly as for BSO transport: <code>[{ "name", "number", "offerings": [{ "name", "number" }] }]</code>.</td></tr>
+                <tr><th>TAG</th><td>The tag's sys_id: a record in the <code>label</code> table. A name is refused.</td></tr>
+                <tr><th>DRY_RUN</th><td><code>true</code> by default: nothing is written. Only an explicit <code>false</code> tags the records.</td></tr>
+              </tbody>
+            </table>
+            <h4>What it tags</h4>
+            <p>The records BSO transport lists: the CMDB groups behind the dynamic CI groups and their encoded queries, the dynamic CI groups, the service instances, and the relationships offering → instance and tech offering <i>Contains</i> instance or group. An instance's own relationships to its groups aren't tagged, as they aren't transported.</p>
+            <p>Make the tag visible to everyone who needs it: a tag only you can see filters only your lists.</p>
+          </section>
+        </div>
+        <details class="source">
+          <summary>Show the script</summary>
+          <pre data-source="tools/bg-scripts/bso-tag.js">Loading…</pre>
         </details>
       </article>
 

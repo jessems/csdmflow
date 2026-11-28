@@ -1,8 +1,8 @@
-// Built from tools/bg-scripts/bso-cluster.js by tools/bg-scripts/build.js; edit that, not this.
-var SCRIPT_VERSION = '95083182';
-// BSO cluster — everything around one service offering, as a csdmflow diagram.
+// Built from tools/bg-scripts/bso-visualizer.js by tools/bg-scripts/build.js; edit that, not this.
+var SCRIPT_VERSION = '83368431';
+// BSO visualizer — everything around one service offering, as a csdmflow diagram.
 //
-// Paste tools/bg-scripts/paste/bso-cluster.js (not this file) into
+// Paste tools/bg-scripts/paste/bso-visualizer.js (not this file) into
 // Scripts - Background, global scope, set ROOT and run it. It reads, never
 // writes. It prints:
 //   1. the csdmflow source, ready for the playground or a .csdm file
@@ -899,7 +899,7 @@ var Cmdb = (function () {
 // ---- end lib/cmdb.js ----
 (function () {
   // which copy of the script ran (set by build.js)
-  gs.print('bso-cluster version ' + (typeof SCRIPT_VERSION === 'undefined' ? 'unbuilt' : SCRIPT_VERSION));
+  gs.print('bso-visualizer version ' + (typeof SCRIPT_VERSION === 'undefined' ? 'unbuilt' : SCRIPT_VERSION));
   if (!ROOT) return gs.print('Set ROOT to a service offering\'s sys_id or number first.');
   var rootId = Cmdb.findOffering(ROOT);
   var root = rootId && Cmdb.read([rootId])[rootId];
@@ -910,7 +910,7 @@ var Cmdb = (function () {
       (kind ? 'a ' + kind : 'an offering of neither a business nor a technology management service') + ', not a BSO. Please provide a BSO.');
   }
 
-  var b = CsdmGraph.builder({ script: 'bso-cluster', instance: Cmdb.instance(), baseUrl: Cmdb.baseUrl(), generatedAt: new Date().toISOString(), root: rootId });
+  var b = CsdmGraph.builder({ script: 'bso-visualizer', instance: Cmdb.instance(), baseUrl: Cmdb.baseUrl(), generatedAt: new Date().toISOString(), root: rootId });
   var started = new Date().getTime();
   var skipped = [];
   var g = CsdmWalk.walk(root, Cmdb.links, b, {
@@ -929,7 +929,7 @@ var Cmdb = (function () {
   var source = CsdmGraph.toCsdm(g, { layout: LAYOUT || undefined });
   var counts = {};
   g.nodes.forEach(function (n) { counts[n.type] = (counts[n.type] || 0) + 1; });
-  gs.print('BSO cluster of ' + root.name + ': ' + Object.keys(counts).map(function (t) { return counts[t] + ' ' + t; }).join(', ') +
+  gs.print('BSO visualizer for ' + root.name + ': ' + Object.keys(counts).map(function (t) { return counts[t] + ' ' + t; }).join(', ') +
     ' (' + ((new Date().getTime() - started) / 1000).toFixed(1) + ' s)');
   g.warnings.forEach(function (w) { gs.print('warning: ' + w); });
   gs.print('--- csdmflow ---\n' + source);

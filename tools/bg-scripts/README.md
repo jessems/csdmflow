@@ -1,8 +1,10 @@
 # Background scripts
 
 Scripts to paste into **System Definition › Scripts - Background** (global
-scope) on a ServiceNow instance. Each one reads part of the CMDB and prints
-it as a csdmflow diagram. They only read and never write. These files are not
+scope) on a ServiceNow instance. Each one reads part of the CMDB: `bso-visualizer`
+prints it as a csdmflow diagram, `bso-transport` lists what to export to move
+it to another instance, and `bso-tag` tags those records. They only read,
+except `bso-tag` with `DRY_RUN = false`, which adds tags. These files are not
 part of the npm package.
 
 The easiest way to get one is the [Tools page](https://jessems.github.io/csdmflow/tools.html):
@@ -14,8 +16,9 @@ script with its `//#include`d libraries inlined.
 
 | Script | Starts from | Draws |
 |---|---|---|
-| [`bso-cluster.js`](bso-cluster.js) | a business service offering's sys_id or number (`ROOT`); a tech offering is refused | the offering, its business service and portfolio, its service instances, their applications, tech offerings and dynamic CI groups, the groups' tech offerings and members, and each instance's service map |
+| [`bso-visualizer.js`](bso-visualizer.js) | a business service offering's sys_id or number (`ROOT`); a tech offering is refused | the offering, its business service and portfolio, its service instances, their applications, tech offerings and dynamic CI groups, the groups' tech offerings and members, and each instance's service map |
 | [`bso-transport.js`](bso-transport.js) | business services and the offerings of each (`SERVICES`: an array of `{name, number, offerings: [{name, number}]}`); a tech offering is left out | no diagram: what to move to carry the offerings' modelling to another instance. One link per table to a list filtered to the records to export as XML (CMDB groups, their encoded queries, dynamic CI groups, service instances, relationships), the import order, and for each service instance the dynamic CI groups to add back by hand on the target (`TARGET_INSTANCE`) |
+| [`bso-tag.js`](bso-tag.js) | the same `SERVICES` as `bso-transport`, a tag's sys_id (`TAG`) and `DRY_RUN` | no diagram: tags the records `bso-transport` lists, one `label_entry` per record that lacks the tag. **Writes** unless `DRY_RUN` is left `true` (the default); never removes a tag |
 
 ## What gets walked
 
@@ -44,7 +47,7 @@ script and the inspector draw the same cluster:
 ring of records at a time, so a ring of 200 CIs takes a few queries, not
 hundreds.
 
-`bso-cluster` prints three things (`bso-transport` prints its own steps instead):
+`bso-visualizer` prints three things (`bso-transport` and `bso-tag` print their own reports instead):
 
 1. **The csdmflow source.** Paste it into the
    [playground](https://jessems.github.io/csdmflow/) or save it as a `.csdm` file.
@@ -60,6 +63,15 @@ hundreds.
    node tools/bg-scripts/lib/csdm-graph.js output.txt --layout tiers > cluster.csdm
    ```
 
+## What gets transported
+
+[`lib/transport.js`](lib/transport.js) collects the records `bso-transport`
+lists and `bso-tag` tags, from `SERVICES`: the service instances the offerings
+depend on, the dynamic CI groups that populate them, the CMDB groups behind
+those and their encoded queries, and the relationships offering → instance and
+tech offering *Contains* instance or group. An instance's own relationships to
+its groups are left out: populating it on the target recreates them.
+
 ## The csdm-graph format
 
 Every script builds the same intermediate format. The JSDoc types in
@@ -70,7 +82,7 @@ checks a graph against them.
 {
   "format": "csdm-graph",
   "version": 1,
-  "source": { "script": "bso-cluster", "instance": "dev12345", "generatedAt": "2026-10-21T07:02:36Z", "root": "<sys_id>" },
+  "source": { "script": "bso-visualizer", "instance": "dev12345", "generatedAt": "2026-10-21T07:02:36Z", "root": "<sys_id>" },
   "nodes": [
     { "id": "<sys_id>", "type": "BSO", "name": "Email Standard", "table": "service_offering", "number": "SO0001" },
     { "id": "<sys_id>", "type": "CI", "name": "ex01", "table": "cmdb_ci_win_server", "className": "Windows Server" }
@@ -104,13 +116,13 @@ checks a graph against them.
      then the body in an IIFE.
    - Build the graph with `CsdmGraph.builder(...)`, usually through
      `CsdmWalk.walk`, and print it with the same three sections
-     `bso-cluster.js` uses.
+     `bso-visualizer.js` uses.
 2. Write ES5 only: `var`, `function`, no arrows or template strings. Global
    background scripts run ES5. `npm test` checks this.
 3. Run `npm run bg-scripts` and commit the file it writes to `paste/`. The
    build stamps it with `SCRIPT_VERSION`, a hash of its sources; print it as
-   the first line of a run, as `bso-cluster.js` does, so a run's output shows
+   the first line of a run, as `bso-visualizer.js` does, so a run's output shows
    which copy of the script ran. `npm test`
    fails while a file in `paste/` is out of date.
 4. Add a mocked-instance test to [`test/bg-scripts.js`](../../test/bg-scripts.js).
-   `bso-cluster`'s test shows how to mock the instance.
+   `bso-visualizer`'s test shows how to mock the instance.
