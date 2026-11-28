@@ -875,23 +875,112 @@ function route(model, geom, warnings) {
         }
       }
     }
-    // same row with something in between: U under (then over) the row
+    // Helper: existing lane offsets in a gutter already used by the same outgoing bus
+    const busLaneOffs = (srcKey, orient, baseCoord, halfBand) => {
+      const seen = new Set(), out = [];
+      for (const p of placed) {
+        if (p.srcTrunkKey !== srcKey) continue;
+        for (const sg of toSegs(p.points)) {
+          if (sg.o !== orient) continue;
+          const c = orient === 'h' ? sg.y : sg.x;
+          if (Math.abs(c - baseCoord) > halfBand) continue;
+          const off = Math.round((c - baseCoord) * 10) / 10;
+          if (!seen.has(off)) { seen.add(off); out.push(off); }
+        }
+      }
+      return out;
+    };
+
+    // same row with something in between: U under or over the row, balancing
+    // gutter congestion so parallel lines don't all pile into one corridor.
     if (!done && s.gr === t.gr && Math.abs(s.gc - t.gc) > 1) {
-      for (const below of [true, false]) {
+      const sk = styleKey(st);
+      const sibEdges = model.edges.filter(e => {
+        if (e.from !== s.id || styleKey(styleOf(e)) !== sk) return false;
+        const tn = nodes.get(e.to);
+        return tn && tn.gr === s.gr && Math.abs(tn.gc - s.gc) > 1;
+      });
+      const existingU = placed.find(p =>
+        p.edge.from === s.id && styleKey(p.style) === sk
+        && (p.exitSide === 'bottom' || p.exitSide === 'top')
+        && p.enterSide === p.exitSide
+        && nodes.get(p.edge.to).gr === s.gr
+      );
+      let sideOrder;
+      if (existingU) {
+        sideOrder = existingU.exitSide === 'bottom' ? [true, false] : [false, true];
+      } else if (s.gr <= 0) {
+        sideOrder = [true, false]; // keep top row clear of title/legend margin
+      } else {
+        const xs = [s.cx, ...sibEdges.map(e => nodes.get(e.to).cx)];
+        const xLo = Math.min(...xs), xHi = Math.max(...xs);
+        const gutterScore = below => {
+          const gRow = below ? s.gr : s.gr - 1;
+          const gy = geom.gutterY(gRow);
+          const placedYs = new Set();
+          for (const p of placed) {
+            for (const sg of toSegs(p.points)) {
+              if (sg.o !== 'h') continue;
+              if (Math.abs(sg.y - gy) >= geom.rowGap / 2) continue;
+              if (Math.min(sg.x2, xHi) - Math.max(sg.x1, xLo) > 2) placedYs.add(Math.round(sg.y));
+            }
+          }
+          // Count cross-row diagonal edges in the model that straddle this gutter
+          // inside [xLo, xHi], plus direct port contention on s's bottom/top.
+          let diag = 0, srcSideBusy = 0;
+          for (const e of model.edges) {
+            const a = nodes.get(e.from), b = nodes.get(e.to);
+            if (!a || !b) continue;
+            if (e.from === s.id && (below ? b.gr > s.gr : b.gr < s.gr)) srcSideBusy++;
+            if (e.to === s.id && (below ? a.gr > s.gr : a.gr < s.gr)) srcSideBusy++;
+            if (a.gr === b.gr || a.gc === b.gc) continue;
+            const loR = Math.min(a.gr, b.gr), hiR = Math.max(a.gr, b.gr);
+            const loX = Math.min(a.cx, b.cx), hiX = Math.max(a.cx, b.cx);
+            if (loR <= gRow && hiR > gRow && Math.min(hiX, xHi) - Math.max(loX, xLo) > 2) diag++;
+          }
+          return placedYs.size * 4 + diag * 2 + srcSideBusy * 2 + (below ? 0 : 1);
+        };
+        sideOrder = gutterScore(true) > gutterScore(false) ? [false, true] : [true, false];
+      }
+
+      const spanXs = [s.cx, ...sibEdges.map(e => nodes.get(e.to).cx)];
+      const spanLo = Math.min(...spanXs), spanHi = Math.max(...spanXs);
+
+      for (const below of sideOrder) {
         const side = below ? 'bottom' : 'top';
         const baseY = below ? geom.gutterY(s.gr) : geom.gutterY(s.gr - 1);
-        for (const laneOff of [0, LANE_STEP, -LANE_STEP, 2 * LANE_STEP]) {
-          const laneY = baseY + laneOff;
-          const po = allocPort(s.id, side, st, 'out', Math.sign(t.cx - s.cx));
-          const pi = allocPort(t.id, side, st, 'in', Math.sign(s.cx - t.cx));
-          const p1 = sidePoint(s, side, po.off);
-          const p2 = sidePoint(t, side, pi.off);
-          const pts = [p1, { x: p1.x, y: laneY }, { x: p2.x, y: laneY }, p2];
-          if (candidateOk(pts, s, t, st, side, side)) {
-            accept(edge, pts, po, pi, st, side, side, t);
-            done = true;
-            break;
+        const srcKey = `${s.id}|${side}|${sk}`;
+        const prevOffs = busLaneOffs(srcKey, 'h', baseY, geom.rowGap / 2 - 4);
+        const baseOffs = [0, LANE_STEP, -LANE_STEP, 2 * LANE_STEP, -2 * LANE_STEP];
+        const candOffs = [...prevOffs, ...baseOffs.filter(o => !prevOffs.includes(o))];
+        const lanePassesSpan = laneY => {
+          const fullSeg = { o: 'h', y: laneY, x1: spanLo, x2: spanHi };
+          for (const p of placed) {
+            if (p.srcTrunkKey === srcKey) continue;
+            for (const ps of toSegs(p.points)) {
+              if (segsOverlap(fullSeg, ps)) return false;
+            }
           }
+          return true;
+        };
+        // Prefer a lane that fits the whole sibling bus cleanly before falling back
+        const passes = (!prevOffs.length && sibEdges.length > 1) ? [true, false] : [false];
+        for (const requireFullSpan of passes) {
+          for (const laneOff of candOffs) {
+            const laneY = baseY + laneOff;
+            if (requireFullSpan && !lanePassesSpan(laneY)) continue;
+            const po = allocPort(s.id, side, st, 'out', Math.sign(t.cx - s.cx));
+            const pi = allocPort(t.id, side, st, 'in', Math.sign(s.cx - t.cx));
+            const p1 = sidePoint(s, side, po.off);
+            const p2 = sidePoint(t, side, pi.off);
+            const pts = [p1, { x: p1.x, y: laneY }, { x: p2.x, y: laneY }, p2];
+            if (candidateOk(pts, s, t, st, side, side)) {
+              accept(edge, pts, po, pi, st, side, side, t);
+              done = true;
+              break;
+            }
+          }
+          if (done) break;
         }
         if (done) break;
       }
@@ -919,7 +1008,11 @@ function route(model, geom, warnings) {
       const down = t.cy > s.cy;
       const exitSide = down ? 'bottom' : 'top';
       const baseY = down ? geom.gutterY(t.gr - 1) : geom.gutterY(t.gr);
-      for (const laneOff of [0, LANE_STEP, -LANE_STEP, 2 * LANE_STEP, -2 * LANE_STEP, 3 * LANE_STEP]) {
+      const srcKey = `${s.id}|${exitSide}|${styleKey(st)}`;
+      const prevOffs = busLaneOffs(srcKey, 'h', baseY, geom.rowGap / 2 - 4);
+      const baseOffs = [0, LANE_STEP, -LANE_STEP, 2 * LANE_STEP, -2 * LANE_STEP, 3 * LANE_STEP];
+      const candOffs = [...prevOffs, ...baseOffs.filter(o => !prevOffs.includes(o))];
+      for (const laneOff of candOffs) {
         const laneY = baseY + laneOff;
         const enterSide = laneY < t.cy ? 'top' : 'bottom';
         const po = allocPort(s.id, exitSide, st, 'out', Math.sign(t.cx - s.cx));
@@ -1022,7 +1115,73 @@ function route(model, geom, warnings) {
     }
   }
 
+  // Spread parallel tracks symmetrically across each gutter's clear space so
+  // 2–4 parallel lines breathe cleanly instead of clustering 8px apart in the
+  // middle while leaving empty margin near the box edges.
+  spreadCorridors(placed, nodes, geom);
   return placed;
+}
+
+function spreadCorridors(placed, nodes, geom) {
+  const allNodes = [...nodes.values()];
+  const spreadAxis = (orient, count, gutterCenter) => {
+    for (let g = 0; g < count - 1; g++) {
+      const gc = gutterCenter(g);
+      let lo = -Infinity, hi = Infinity;
+      let blocked = false;
+      for (const n of allNodes) {
+        const ext = nodeExtent(n);
+        const nLo = orient === 'h' ? ext.y0 : ext.x0;
+        const nHi = orient === 'h' ? ext.y1 : ext.x1;
+        if (nLo < gc && nHi > gc) { blocked = true; break; }
+        if (nHi <= gc) lo = Math.max(lo, nHi);
+        if (nLo >= gc) hi = Math.min(hi, nLo);
+      }
+      if (blocked || !isFinite(lo) || !isFinite(hi)) continue;
+      const avail = hi - lo;
+      if (avail < 24) continue;
+
+      // Collect interior segments strictly inside this gutter
+      const trackSet = new Set();
+      const segRefs = [];
+      for (const p of placed) {
+        const pts = p.points;
+        for (let i = 1; i < pts.length - 2; i++) {
+          const a = pts[i], b = pts[i + 1];
+          const isOrient = orient === 'h'
+            ? (Math.abs(a.y - b.y) < 0.05 && Math.abs(a.x - b.x) > 1)
+            : (Math.abs(a.x - b.x) < 0.05 && Math.abs(a.y - b.y) > 1);
+          if (!isOrient) continue;
+          const c = orient === 'h' ? a.y : a.x;
+          if (c > lo + 3 && c < hi - 3) {
+            const key = Math.round(c * 10) / 10;
+            trackSet.add(key);
+            segRefs.push({ a, b, key });
+          }
+        }
+      }
+      if (trackSet.size < 2) continue;
+      const tracks = [...trackSet].sort((a, b) => a - b);
+      const k = tracks.length;
+      const minMargin = Math.min(12, Math.max(8, (avail - (k - 1) * LANE_STEP) / 2));
+      const maxSpan = avail - 2 * minMargin;
+      if (maxSpan < (k - 1) * LANE_STEP - 0.5) continue;
+      const step = Math.min(14, maxSpan / (k - 1));
+      const start = (lo + hi) / 2 - ((k - 1) * step) / 2;
+      const remap = new Map();
+      tracks.forEach((oldC, idx) => {
+        remap.set(oldC, Math.round((start + idx * step) * 2) / 2);
+      });
+
+      for (const { a, b, key } of segRefs) {
+        const nextC = remap.get(key);
+        if (orient === 'h') { a.y = nextC; b.y = nextC; }
+        else { a.x = nextC; b.x = nextC; }
+      }
+    }
+  };
+  spreadAxis('h', geom.nRows, geom.gutterY);
+  spreadAxis('v', geom.nCols, geom.gutterX);
 }
 
 // ---------------------------------------------------------------------------
@@ -1136,15 +1295,29 @@ function buildDrawing(model, placed) {
     const text = p.edge.label;
     if (!text) continue;
     const inGroup = groups.get(p.trunkKey);
+    const outGroup = outGroups.get(p.srcTrunkKey);
     let segs = toSegs(p.points);
+    let members = [p];
     if (inGroup && inGroup.length > 1 && inGroup.every(m => m.edge.label === text)) {
       const k = 'in|' + p.trunkKey + '|' + text;
       if (labelSeen.has(k)) continue;
       labelSeen.add(k);
       // shared label: any segment of any member (the trunk is part of each)
       segs = inGroup.flatMap(m => toSegs(m.points));
+      members = inGroup;
+    } else if (outGroup && outGroup.length > 1 && outGroup.every(m => m.edge.label === text)) {
+      const k = 'out|' + p.srcTrunkKey + '|' + text;
+      if (labelSeen.has(k)) continue;
+      labelSeen.add(k);
+      const busOnly = outGroup.filter(m => {
+        const ig = groups.get(m.trunkKey);
+        return !(ig && ig.length > 1 && ig.every(x => x.edge.label === text));
+      });
+      if (!busOnly.length) continue;
+      segs = busOnly.flatMap(m => toSegs(m.points));
+      members = busOnly;
     }
-    requests.push({ text, segs, via: p.edge.attrs.via || null, members: inGroup && inGroup.length > 1 ? inGroup : [p] });
+    requests.push({ text, segs, via: p.edge.attrs.via || null, members });
   }
   const labels = placeLabels(requests, model, paths);
 
@@ -1325,7 +1498,10 @@ function pathD(points, allVSegs, ownIdx) {
       if (v.x > lo + HOP_R && v.x < hi - HOP_R && a.y > vy1 + 0.5 && a.y < vy2 - 0.5) xs.push(v.x);
     }
     xs.sort((p, q) => dir > 0 ? p - q : q - p);
+    let lastX = null;
     for (const x of xs) {
+      if (lastX !== null && Math.abs(x - lastX) < 1) continue;
+      lastX = x;
       d += ` L ${fmt(x - dir * HOP_R)} ${fmt(a.y)}`;
       d += ` A ${HOP_R} ${HOP_R} 0 0 ${dir > 0 ? 1 : 0} ${fmt(x + dir * HOP_R)} ${fmt(a.y)}`;
     }

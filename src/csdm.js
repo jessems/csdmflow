@@ -325,23 +325,51 @@ function place(model) {
   // left (slides 37, 55). Otherwise stacks are columns: instances share one row
   // with applications above them.
   const stackRows = !opts.lanes && cReach === 2 && ofType('SI').length > 1;
-  const BC = 0, BA = 1, SI = stackRows ? 1 : 2;
+  const BC = 0, BA = 1, SI = 2;
+
+  // Keep SIs owned by the same BA contiguous (preserving first-seen order so
+  // hand-authored slides stay in their intended order while scrambled exports
+  // don't interleave unrelated instances inside one application).
+  const orderedSIs = (() => {
+    const raw = ofType('SI');
+    const baOf = si => { const bas = nbrs(si, 'BA'); return bas.length === 1 ? bas[0].id : null; };
+    const seen = new Set();
+    const out = [];
+    for (const si of raw) {
+      if (seen.has(si.id)) continue;
+      seen.add(si.id);
+      out.push(si);
+      const ba = baOf(si);
+      if (ba) {
+        for (const other of raw) {
+          if (!seen.has(other.id) && baOf(other) === ba) { seen.add(other.id); out.push(other); }
+        }
+      }
+    }
+    return out;
+  })();
 
   // --- app zone ---
   if (stackRows) {
-    ofType('SI').forEach((e, i) => occupy(e, SI + i, 0));
+    orderedSIs.forEach((e, i) => occupy(e, SI + i, 0));
     for (const e of ofType('BA')) {
       const own = placedRows(nbrs(e, 'SI'));
       if (own.length) putInCol(e, -1, median(own), SI);
-      else putInRow(e, 0, -1); // platform host: above the applications that reference it
+      else putInRow(e, BA, -1); // platform host: above the applications that reference it, below BC
     }
   } else {
-    ofType('SI').forEach((e, i) => occupy(e, SI, i));
+    orderedSIs.forEach((e, i) => occupy(e, SI, i));
     // applications sit over their own instance; a platform host (no instance of
-    // its own) sits over the applications that reference it
-    for (const e of ofType('BA')) {
-      const own = placedCols(nbrs(e, 'SI'));
-      putInRow(e, BA, own.length ? median(own) : colWant(e, nextCol(), 'BA', 'SI'));
+    // its own) sits over the applications that reference it, or beside sibling
+    // applications sharing a Business Capability
+    const bas = ofType('BA');
+    const withSi = bas.filter(e => placedCols(nbrs(e, 'SI')).length);
+    const withoutSi = bas.filter(e => !placedCols(nbrs(e, 'SI')).length);
+    for (const e of withSi) putInRow(e, BA, median(placedCols(nbrs(e, 'SI'))));
+    for (const e of withoutSi) {
+      const direct = median(placedCols(nbrs(e, 'BA', 'SI')));
+      const viaBc = median(placedCols(nbrs(e, 'BC').flatMap(bc => nbrs(bc, 'BA'))));
+      putInRow(e, BA, direct !== null ? direct : viaBc !== null ? viaBc : nextCol(), 0);
     }
   }
   const appLo = 0;
@@ -370,10 +398,10 @@ function place(model) {
   // Service mapping runs downward on the reference slides: each hop from the
   // instance (app -> server -> database -> switch ...) is one row lower, and
   // CIs at the same depth spread sideways under their parent. A hop between
-  // two CIs of the same class (app -> app) is a peer link and stays level.
+  // two CIs of the same named class (app -> app) is a peer link and stays level.
   const depth = new Map();
   const mapRels = rels.filter(r => r.sem.kind === 'map' || ents.get(r.to).type === 'CI');
-  const peer = (a, b) => a.type === 'CI' && b.type === 'CI' && (a.ciClass || '') === (b.ciClass || '');
+  const peer = (a, b) => a.type === 'CI' && b.type === 'CI' && Boolean(a.ciClass) && a.ciClass === b.ciClass;
   const frontier = ofType('SI').map(e => e.id);
   frontier.forEach(id => depth.set(id, 0));
   while (frontier.length) {
@@ -388,42 +416,106 @@ function place(model) {
   }
   const parentsOf = e => mapRels.filter(r => r.to === e.id && depth.has(r.from) && depth.get(r.from) <= (depth.get(e.id) ?? Infinity) && r.from !== e.id)
     .map(r => ents.get(r.from));
-  const cis = ofType('CI').sort((a, b) => (depth.get(a.id) ?? 99) - (depth.get(b.id) ?? 99));
-  for (const e of cis) {
-    const d = depth.get(e.id);
-    if (d === undefined) continue; // not reachable from an instance: placed below
-    const want = median(placedCols(parentsOf(e)));
-    putInRow(e, ciTop + d - 1, want === null ? colWant(e, appLo, 'SI', 'CI') : want);
+  const mean = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+  // Place reachable CIs depth by depth. Within a depth, if roots head multi-hop
+  // peer chains (e.g. fiori -> backend -> hana), keep each chain contiguous;
+  // otherwise place all non-peer roots first (sorted by mean parent column) so
+  // single-hop peer leaves (e.g. front-end -> network-gear) never steal another
+  // root's column directly under its parent.
+  const reachableCis = ofType('CI').filter(e => depth.has(e.id));
+  const maxDepth = reachableCis.length ? Math.max(...reachableCis.map(e => depth.get(e.id))) : 0;
+  for (let d = 1; d <= maxDepth; d++) {
+    const level = reachableCis.filter(e => depth.get(e.id) === d);
+    const inLevel = new Set(level.map(e => e.id));
+    const peerChildren = id => mapRels
+      .filter(r => r.from === id && inLevel.has(r.to) && r.to !== id)
+      .map(r => ents.get(r.to));
+    const hasPeerChain = level.some(e => peerChildren(e.id).some(ch => peerChildren(ch.id).length > 0));
+    const roots = level.filter(e => parentsOf(e).some(p => depth.get(p.id) < d));
+    const placeNode = e => {
+      if (pos.has(e.id)) return;
+      const want = median(placedCols(parentsOf(e)));
+      putInRow(e, ciTop + d - 1, want === null ? colWant(e, appLo, 'SI', 'CI') : want);
+    };
+    const placeChain = e => {
+      if (pos.has(e.id)) return;
+      placeNode(e);
+      for (const ch of peerChildren(e.id)) placeChain(ch);
+    };
+    if (hasPeerChain) {
+      for (const e of roots) placeChain(e);
+      for (const e of level) placeChain(e);
+    } else {
+      for (const e of roots) placeNode(e);
+      // Place remaining peers in topological order (parents before children)
+      let rest = level.filter(e => !pos.has(e.id));
+      while (rest.length) {
+        const ready = rest.filter(e => parentsOf(e).some(p => pos.has(p.id)));
+        const batch = ready.length ? ready : [rest[0]];
+        for (const e of batch) placeNode(e);
+        rest = rest.filter(e => !pos.has(e.id));
+      }
+    }
   }
+  const cis = ofType('CI');
   // Dynamic CI groups an instance links to (it depends on them, or one
   // populates it) belong to its downward tree like its mapped CIs: side by side
   // in the tier below the instance, each group's members underneath it. Groups
   // that hang off tech offerings only stay on the delivery side, as on the
   // reference slides.
   const instanceGroups = ofType('DCG').filter(g => nbrs(g, 'SI').length);
-  for (const si of ofType('SI')) {
+  const dcgMembers = g => nbrs(g, 'CI').filter(c => !pos.has(c.id) && nbrs(c).every(n => n.type === 'DCG'));
+  const byWantCol = new Map();
+  for (const g of instanceGroups) {
+    const want = median(placedCols(nbrs(g, 'SI')));
+    const key = want === null ? appLo : want;
+    if (!byWantCol.has(key)) byWantCol.set(key, []);
+    byWantCol.get(key).push(g);
+  }
+  const blockFree = (r, c0, span, withBelow) => {
+    for (let k = 0; k < span; k++) {
+      if (!free(r, c0 + k)) return false;
+      if (withBelow && !free(r + 1, c0 + k)) return false;
+    }
+    return true;
+  };
+  const findBlock = (r, center, span, withBelow) => {
+    const start0 = center - Math.floor((span - 1) / 2);
+    for (let d = 0; ; d++) {
+      for (const c0 of d ? [start0 + d, start0 - d] : [start0]) {
+        if (blockFree(r, c0, span, withBelow)) return c0;
+      }
+    }
+  };
+  for (const [wantCol, groupList] of [...byWantCol.entries()].sort((a, b) => a[0] - b[0])) {
     // a group a tech offering also links to goes first: nearest the delivery
     // side on the left, so the offering's line comes in from the side rather
     // than merging into the instance's lines from above
-    const own = instanceGroups.filter(g => !pos.has(g.id) && nbrs(g, 'SI')[0].id === si.id)
-      .sort((a, b) => (nbrs(b, 'TMSO').length > 0) - (nbrs(a, 'TMSO').length > 0));
-    const at = pos.get(si.id);
-    own.forEach((g, i) => putInRow(g, ciTop, at.col - Math.floor((own.length - 1) / 2) + i));
-  }
-  for (const g of instanceGroups) {
-    const p = pos.get(g.id);
-    for (const ci of nbrs(g, 'CI').filter(c => !pos.has(c.id) && nbrs(c).every(n => n.type === 'DCG'))) putInRow(ci, p.row + 1, p.col);
+    const own = groupList.sort((a, b) => (nbrs(b, 'TMSO').length > 0) - (nbrs(a, 'TMSO').length > 0) || a.order - b.order);
+    const spans = own.map(g => Math.max(1, dcgMembers(g).length));
+    const totalSpan = spans.reduce((a, b) => a + b, 0);
+    const hasMembers = own.some(g => dcgMembers(g).length > 0);
+    let cursor = findBlock(ciTop, wantCol, totalSpan, hasMembers);
+    own.forEach((g, i) => {
+      const sp = spans[i];
+      const members = dcgMembers(g);
+      occupy(g, ciTop, cursor + Math.floor((sp - 1) / 2));
+      members.forEach((ci, k) => occupy(ci, ciTop + 1, cursor + k));
+      cursor += sp;
+    });
   }
   // CIs only reachable via groups or other CIs: shelf below the mapped tree
   const treeBottom = Math.max(ciTop - 1, ...cis.filter(e => pos.has(e.id)).map(e => pos.get(e.id).row));
   let pending = ofType('CI').filter(e => !pos.has(e.id));
   // CIs that hang off offerings or services instead of an instance (laptops an
-  // offering depends on, a computer software is installed on): one row below
-  // what points at them, like a mapping hop
+  // offering depends on, a computer software is installed on): when there are
+  // no instances, they anchor the SI tier above BSO/TMSO instead of colliding
+  // with the BS tier below BSO; otherwise one row below what points at them.
   for (const e of pending) {
     const others = nbrs(e).filter(n => n.type !== 'CI' && n.type !== 'DCG' && pos.has(n.id));
     if (!others.length || placedCols(nbrs(e, 'SI', 'CI')).length) continue;
-    putInRow(e, median(placedRows(others)) + 1, median(placedCols(others)));
+    const targetRow = noInstances ? SI : median(placedRows(others)) + 1;
+    putInRow(e, targetRow, median(placedCols(others)));
   }
   pending = pending.filter(e => !pos.has(e.id));
   // A group's members sit in the group's row (the group is placed later, in
@@ -447,14 +539,27 @@ function place(model) {
   const hi = Math.max(...cols());
 
   // --- consumption, reach 1-2: flank to the right of the app zone ---
+  const parentOrder = (e, pType) => {
+    const ps = nbrs(e, pType);
+    return ps.length ? Math.min(...ps.map(p => p.order)) : Infinity;
+  };
+  const avgRowWant = (e, fallback, ...ts) => {
+    const m = mean(placedRows(nbrs(e, ...ts)));
+    return m === null ? fallback : m;
+  };
+  const byRowWant = (list, fallback, groupType, ...ts) => [...list].sort((a, b) =>
+    rowWant(a, fallback, ...ts) - rowWant(b, fallback, ...ts)
+    || avgRowWant(a, fallback, ...ts) - avgRowWant(b, fallback, ...ts)
+    || (groupType ? parentOrder(a, groupType) - parentOrder(b, groupType) : 0)
+    || a.order - b.order);
   if (cReach > 0 && !noInstances) {
     const bsoCol = hi + 1;
-    for (const e of ofType('BSO')) putInCol(e, bsoCol, rowWant(e, SI, 'SI'), SI);
+    for (const e of byRowWant(ofType('BSO'), SI, 'BS', 'SI')) putInCol(e, bsoCol, rowWant(e, SI, 'SI'), SI);
     if (cReach === 2) {
-      for (const e of ofType('BS')) putInCol(e, bsoCol + 1, rowWant(e, SI, 'BSO'), SI);
+      for (const e of byRowWant(ofType('BS'), SI, null, 'BSO')) putInCol(e, bsoCol + 1, rowWant(e, SI, 'BSO'), SI);
     } else {
       // service stacked under its offering(s), same column
-      for (const e of ofType('BS')) {
+      for (const e of byRowWant(ofType('BS'), SI + 1, null, 'BSO')) {
         const under = lowest(nbrs(e, 'BSO'));
         putInCol(e, bsoCol, under === null ? SI + 1 : under + 1, SI + 1);
       }
@@ -473,8 +578,17 @@ function place(model) {
   if (dReach > 0) {
     const dcgCol = lo - 1;
     const tmsoCol = lo - (dcgs.length ? 2 : 1);
-    for (const e of dcgs) putInCol(e, dcgCol, rowWant(e, SI + 1, 'CI'), SI);
-    for (const e of ofType('TMSO')) {
+    // Prefer placing a DCG at or above its members' row rather than below them
+    const putDcgInCol = (e, col, want, min) => {
+      want = Math.max(want, min);
+      for (let d = 0; ; d++) {
+        for (const r of d ? [want - d, want + d] : [want]) {
+          if (r >= min && free(r, col)) return occupy(e, r, col);
+        }
+      }
+    };
+    for (const e of byRowWant(dcgs, SI + 1, null, 'CI')) putDcgInCol(e, dcgCol, rowWant(e, SI + 1, 'CI'), SI);
+    for (const e of byRowWant(ofType('TMSO'), SI, 'TMS', 'SI', 'CI', 'DCG')) {
       putInCol(e, tmsoCol, rowWant(e, SI, 'SI', 'CI', 'DCG'), SI);
       // reach 1: a service owned by this offering alone goes straight under it
       if (dReach === 1) {
@@ -484,9 +598,9 @@ function place(model) {
       }
     }
     if (dReach === 2) {
-      for (const e of ofType('TMS')) putInCol(e, tmsoCol - 1, rowWant(e, SI, 'TMSO'), SI);
+      for (const e of byRowWant(ofType('TMS'), SI, null, 'TMSO')) putInCol(e, tmsoCol - 1, rowWant(e, SI, 'TMSO'), SI);
     } else {
-      for (const e of ofType('TMS').filter(t => !pos.has(t.id))) {
+      for (const e of byRowWant(ofType('TMS').filter(t => !pos.has(t.id)), SI + 1, null, 'TMSO')) {
         const under = lowest(nbrs(e, 'TMSO'));
         putInCol(e, tmsoCol, under === null ? SI + 1 : under + 1, SI + 1);
       }
@@ -507,17 +621,23 @@ function place(model) {
       if (p && !hangsBelow(first) && free(p.row + 1, p.col)) occupy(e, p.row + 1, p.col);
       else leftZone.push(e);
     }
-    const left = lo - leftZone.length;
+    // Order leftZone offerings by their target column (leftmost target on the
+    // left, rightmost closest to the app zone) and pack flush against the
+    // leftmost occupied cell in rows SI+1..SI+2.
+    leftZone.sort((a, b) => colWant(a, appLo, 'SI', 'CI', 'DCG') - colWant(b, appLo, 'SI', 'CI', 'DCG') || a.order - b.order);
+    const tierCols = [...pos.values()].filter(p => p.row === SI + 1 || p.row === SI + 2).map(p => p.col);
+    const leftEdge = Math.min(appLo, ...(tierCols.length ? tierCols : [appLo]));
+    const left = leftEdge - leftZone.length;
     leftZone.forEach((e, k) => occupy(e, SI + 1, left + k));
     for (const e of ofType('TMS')) {
       const under = placedCols(nbrs(e, 'TMSO'));
-      const inApp = under.length && Math.min(...under) >= lo;
+      const inApp = under.length && Math.min(...under) >= leftEdge;
       if (inApp) putInRow(e, SI + 2, median(under));
-      else putInRow(e, SI + 2, colWant(e, left, 'TMSO'), -Infinity, lo - 1);
+      else putInRow(e, SI + 2, colWant(e, left, 'TMSO'), -Infinity, leftEdge - 1);
     }
     for (const e of dcgs) {
       const ciRow = median(placedRows(nbrs(e, 'CI')));
-      putInRow(e, ciRow === null ? SI + 3 : ciRow, colWant(e, left, 'TMSO'), -Infinity, lo - 1);
+      putInRow(e, ciRow === null ? SI + 3 : ciRow, colWant(e, left, 'TMSO'), -Infinity, leftEdge - 1);
     }
   }
   for (const e of ofType('SP').filter(sp => !pos.has(sp.id) && nbrs(sp, 'TMS').length)) {
@@ -533,11 +653,18 @@ function place(model) {
     const viaBA = placedCols(nbrs(e, 'BA'));
     const any = placedCols(nbrs(e));
     const want = median(viaBA.length ? viaBA : any);
-    putInRow(e, stackRows ? 0 : BC, want === null ? nextCol() : want);
+    putInRow(e, BC, want === null ? nextCol() : want);
   }
 
-  // anything of an unexpected shape that is still unplaced
-  for (const e of order) if (!pos.has(e.id)) putInRow(e, SI + 1, nextCol());
+  // anything of an unexpected shape that is still unplaced: match its type's tier
+  const fallbackRow = type => {
+    const peers = placedRows(ofType(type));
+    if (peers.length) return median(peers);
+    if (type === 'SP') return cReach === 0 ? SI + 3 : SI + 2;
+    if (type === 'BS' || type === 'TMS') return SI + 2;
+    return SI + 1;
+  };
+  for (const e of order) if (!pos.has(e.id)) putInRow(e, fallbackRow(e.type), nextCol());
 
   // normalise to a 0-based grid
   const minC = Math.min(...cols());

@@ -144,5 +144,111 @@ check('only web links, and only to boxes that exist', () => {
   if (!err || !/unknown entity "nope"/.test(err.message)) throw new Error('accepted an unknown box');
 });
 
+const gridOf = src => {
+  const rows = compileCsdm(src).gf.split('\n').filter(l => l.startsWith('row '))
+    .map(l => l.slice(4).replace(/\["[^"]*"\]/g, '').split(/\s+/));
+  return id => { const r = rows.findIndex(cells => cells.includes(id)); return [r, rows[r].indexOf(id)]; };
+};
+
+check('layout row keeps capabilities above platform-host applications', () => {
+  const at = gridOf(`layout row
+BC cap: Collab
+BA host: Suite Host
+BA a1: Chat
+BA a2: Mail
+SI s1: Chat Prod
+SI s2: Mail Prod
+cap -> a1
+cap -> a2
+a1 -> host
+a2 -> host
+a1 -> s1
+a2 -> s2
+`);
+  if (!(at('cap')[0] < at('host')[0] && at('host')[0] < at('s1')[0])) {
+    throw new Error(`expected cap < host < s1 rows, got ${at('cap')[0]}, ${at('host')[0]}, ${at('s1')[0]}`);
+  }
+});
+
+check('without instances, CIs hanging off offerings do not collide with the BS row', () => {
+  const at = gridOf(`layout tiers
+BS bs: Workplace
+BSO b1: Laptop
+BSO b2: Desktop
+CI c1: Laptop-01
+CI c2: Desktop-01
+b1 -> bs
+b2 -> bs
+b1 -> c1 : Depends On
+b2 -> c2 : Depends On
+`);
+  if (at('c1')[0] === at('bs')[0] || at('c2')[0] === at('bs')[0]) {
+    throw new Error(`CI collided with BS row ${at('bs')[0]}`);
+  }
+});
+
+check('untyped CI chains descend row by row instead of flattening as peers', () => {
+  const at = gridOf(`SI s: App Prod
+CI c1: API
+CI c2: Server
+CI c3: DB
+s -> c1
+c1 -> c2
+c2 -> c3
+`);
+  eq([at('c1')[0], at('c2')[0], at('c3')[0]], [at('s')[0] + 1, at('s')[0] + 2, at('s')[0] + 3]);
+});
+
+check('multi-member and shared instance DCGs center under their SIs without member drift', () => {
+  const at = gridOf(`SI s1: One
+SI s2: Two
+SI s3: Three
+DCG d1: D1
+DCG ds: Shared
+DCG d3: D3
+CI(Server) m1a: "10 CIs"
+CI(Server) m1b: "5 CIs"
+CI(Server) ms: "20 CIs"
+CI(Server) m3: "8 CIs"
+s1 -> d1 : Depends On
+s1 -> ds : Depends On
+s2 -> ds : Depends On
+s3 -> ds : Depends On
+s3 -> d3 : Depends On
+d1 -> m1a
+d1 -> m1b
+ds -> ms
+d3 -> m3
+`);
+  if (!(at('d1')[1] < at('ds')[1] && at('ds')[1] < at('d3')[1])) {
+    throw new Error(`expected d1 < ds < d3 cols, got ${at('d1')[1]}, ${at('ds')[1]}, ${at('d3')[1]}`);
+  }
+  eq(at('ms')[1], at('ds')[1]);
+  eq(at('m3')[1], at('d3')[1]);
+});
+
+check('reach 1 orders delivery offerings by target row regardless of declaration order', () => {
+  const at = gridOf(`layout reach 1 2
+SI s: App Prod
+CI(Application) app: App
+CI(Server) srv: Srv
+DCG d: Servers
+TMSO srv-ops: Server Ops
+TMS infra: Hosting
+TMSO app-ops: App Ops
+TMS apps: App Mgmt
+s -> app
+app -> srv
+d -> srv
+srv-ops -> d
+srv-ops -> infra
+app-ops -> s
+app-ops -> apps
+`);
+  if (!(at('app-ops')[0] < at('apps')[0] && at('apps')[0] < at('srv-ops')[0] && at('srv-ops')[0] < at('infra')[0])) {
+    throw new Error(`unexpected delivery order: app-ops=${at('app-ops')[0]}, apps=${at('apps')[0]}, srv-ops=${at('srv-ops')[0]}, infra=${at('infra')[0]}`);
+  }
+});
+
 if (failed) process.exit(1);
 console.log('relations: ok');
