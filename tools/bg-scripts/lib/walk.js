@@ -13,7 +13,7 @@
  * @property {string[]} ancestors      the class and every class it extends
  * @property {string} name
  * @property {string} [classLabel]     the class's label, e.g. "Windows Server"
- * @property {string} [number]         offerings: e.g. "SO0001234"
+ * @property {string} [number]         offerings: often "BSN…" out of the box
  * @property {string} [parentId]       offerings: their parent service
  * @property {number} [count]          stands in for this many CIs of the class (a group's members), not one record
  * @property {string} [url]            where the record (or the list behind a count) opens on the instance

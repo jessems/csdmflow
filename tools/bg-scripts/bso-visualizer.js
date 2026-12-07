@@ -15,7 +15,7 @@
 // offerings' services and other groups, and each instance's service map,
 // downwards.
 
-var ROOT = '';            // the business service offering's sys_id or number, e.g. 'SO0001234'
+var ROOT = '';            // the business service offering's number (often BSN… out of the box) or sys_id
 var LAYOUT = '';          // '' (csdmflow's default), 'cross', 'tiers', 'row' or 'lanes'
 var MAX_CI_DEPTH = 5;     // hops a service map is followed below its instance
 var DEBUG = false;        // also print the offering's relationships and every link left out, and why
@@ -30,7 +30,17 @@ var DEBUG = false;        // also print the offering's relationships and every l
   if (!ROOT) return gs.print('Set ROOT to a service offering\'s sys_id or number first.');
   var rootId = Cmdb.findOffering(ROOT);
   var root = rootId && Cmdb.read([rootId])[rootId];
-  if (!root) return gs.print('No service offering with sys_id or number "' + ROOT + '".');
+  if (!root) {
+    // out of the box, services and offerings share the BSN number counter, so a
+    // service's number is easy to mistake for its offering's
+    var svcId = Cmdb.findService(ROOT);
+    var svc = svcId && Cmdb.read([svcId])[svcId];
+    if (svc && svc.ancestors.indexOf('cmdb_ci_service_business') >= 0) {
+      return gs.print(svc.name + ' (' + ROOT + ') is a business service, not an offering. ' +
+        'Set ROOT to the number or sys_id of one of its offerings.');
+    }
+    return gs.print('No service offering with sys_id or number "' + ROOT + '".');
+  }
   var kind = CsdmWalk.classify(root);
   if (kind !== 'BSO') {
     return gs.print(root.name + ' (' + (root.number || rootId) + ') is ' +

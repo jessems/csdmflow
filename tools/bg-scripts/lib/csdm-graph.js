@@ -21,7 +21,7 @@
  * @property {string} name
  * @property {string} [table]       sys_class_name, e.g. "cmdb_ci_win_server"
  * @property {string} [className]   the class's label, e.g. "Windows Server"; a CI's box title
- * @property {string} [number]      e.g. a service offering's "SO0001234"
+ * @property {string} [number]      a service offering's: often "BSN…" out of the box
  * @property {number} [count]       CIs only: stands in for this many CIs of the class, e.g. a
  *                                  group's members; then id is made up and name is empty
  * @property {string} [url]         where the record opens on the instance; the box links there

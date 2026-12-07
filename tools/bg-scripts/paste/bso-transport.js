@@ -1,5 +1,5 @@
 // Built from tools/bg-scripts/bso-transport.js by tools/bg-scripts/build.js; edit that, not this.
-var SCRIPT_VERSION = '9930f383';
+var SCRIPT_VERSION = '6d8d5a0e';
 // BSO transport — what to move to carry the modelling around some business
 // service offerings from this instance to another.
 //
@@ -15,11 +15,12 @@ var SCRIPT_VERSION = '9930f383';
 // What it collects is set by lib/transport.js, shared with bso-tag.
 
 // The business services, and the offerings of each to transport. The names
-// are there to read; the numbers decide (a sys_id works too). For example:
+// are there to read; the numbers decide (a sys_id works too). An offering's
+// number is often BSN… out of the box, like a service's. For example:
 //   var SERVICES = [
 //     { "name": "Email", "number": "BSN0001001", "offerings": [
-//       { "name": "Email Standard", "number": "SO0001234" },
-//       { "name": "Email Premium", "number": "SO0001235" }
+//       { "name": "Email Standard", "number": "BSN0001002" },
+//       { "name": "Email Premium", "number": "BSN0001005" }
 //     ] }
 //   ];
 var SERVICES = [
@@ -50,7 +51,7 @@ var TARGET_INSTANCE = ''; // the target's instance name (e.g. 'acmeprod'), for t
  * @property {string} name
  * @property {string} [table]       sys_class_name, e.g. "cmdb_ci_win_server"
  * @property {string} [className]   the class's label, e.g. "Windows Server"; a CI's box title
- * @property {string} [number]      e.g. a service offering's "SO0001234"
+ * @property {string} [number]      a service offering's: often "BSN…" out of the box
  * @property {number} [count]       CIs only: stands in for this many CIs of the class, e.g. a
  *                                  group's members; then id is made up and name is empty
  * @property {string} [url]         where the record opens on the instance; the box links there
@@ -483,7 +484,7 @@ if (typeof module !== 'undefined' && module.exports) {
  * @property {string[]} ancestors      the class and every class it extends
  * @property {string} name
  * @property {string} [classLabel]     the class's label, e.g. "Windows Server"
- * @property {string} [number]         offerings: e.g. "SO0001234"
+ * @property {string} [number]         offerings: often "BSN…" out of the box
  * @property {string} [parentId]       offerings: their parent service
  * @property {number} [count]          stands in for this many CIs of the class (a group's members), not one record
  * @property {string} [url]            where the record (or the list behind a count) opens on the instance
@@ -883,9 +884,14 @@ var Cmdb = (function () {
   }
 
   /** The sys_id of the service offering with this sys_id or number, or ''. */
-  function findOffering(key) {
+  function findOffering(key) { return findIn('service_offering', key); }
+
+  /** The sys_id of the service of any class (business, technical, offering …) with this sys_id or number, or ''. */
+  function findService(key) { return findIn('cmdb_ci_service', key); }
+
+  function findIn(table, key) {
     key = str(key).replace(/^\s+|\s+$/g, '');
-    var gr = new GlideRecord('service_offering');
+    var gr = new GlideRecord(table);
     if (/^[0-9a-f]{32}$/.test(key)) {
       if (gr.get(key)) return str(gr.getUniqueValue());
     } else {
@@ -898,7 +904,7 @@ var Cmdb = (function () {
 
   function instance() { return str(gs.getProperty('instance_name')); }
 
-  return { read: read, links: links, describeRelations: describeRelations, findOffering: findOffering, instance: instance, baseUrl: baseUrl };
+  return { read: read, links: links, describeRelations: describeRelations, findOffering: findOffering, findService: findService, instance: instance, baseUrl: baseUrl };
 })();
 // ---- end lib/cmdb.js ----
 // ---- lib/transport.js ----

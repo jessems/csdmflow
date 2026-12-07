@@ -16,7 +16,7 @@ script with its `//#include`d libraries inlined.
 
 | Script | Starts from | Draws |
 |---|---|---|
-| [`bso-visualizer.js`](bso-visualizer.js) | a business service offering's sys_id or number (`ROOT`); a tech offering is refused | the offering, its business service and portfolio, its service instances, their applications, tech offerings and dynamic CI groups, the groups' tech offerings and members, and each instance's service map |
+| [`bso-visualizer.js`](bso-visualizer.js) | a business service offering's sys_id or number (`ROOT`); a tech offering or a business service is refused | the offering, its business service and portfolio, its service instances, their applications, tech offerings and dynamic CI groups, the groups' tech offerings and members, and each instance's service map |
 | [`bso-transport.js`](bso-transport.js) | business services and the offerings of each (`SERVICES`: an array of `{name, number, offerings: [{name, number}]}`); a tech offering is left out | no diagram: what to move to carry the offerings' modelling to another instance. One link per table to a list filtered to the records to export as XML (CMDB groups, their encoded queries, dynamic CI groups, service instances, relationships), the import order, and for each service instance the dynamic CI groups to add back by hand on the target (`TARGET_INSTANCE`) |
 | [`bso-tag.js`](bso-tag.js) | the same `SERVICES` as `bso-transport`, a tag's sys_id (`TAG`) and `DRY_RUN` | no diagram: tags the records `bso-transport` lists, one `label_entry` per record that lacks the tag. **Writes** unless `DRY_RUN` is left `true` (the default); never removes a tag |
 
@@ -84,7 +84,7 @@ checks a graph against them.
   "version": 1,
   "source": { "script": "bso-visualizer", "instance": "dev12345", "generatedAt": "2026-10-21T07:02:36Z", "root": "<sys_id>" },
   "nodes": [
-    { "id": "<sys_id>", "type": "BSO", "name": "Email Standard", "table": "service_offering", "number": "SO0001" },
+    { "id": "<sys_id>", "type": "BSO", "name": "Email Standard", "table": "service_offering", "number": "BSN0001002" },
     { "id": "<sys_id>", "type": "CI", "name": "ex01", "table": "cmdb_ci_win_server", "className": "Windows Server" }
   ],
   "edges": [

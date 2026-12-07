@@ -43,6 +43,86 @@ needed: type a model on the left and the diagram redraws as you go.
 
 To put diagrams on your own page instead, see [In the browser](#in-the-browser).
 
+## From your ServiceNow instance
+
+csdmflow doesn't connect to an instance. Instead, a background script on the
+instance reads the model and prints it as csdmflow source, which you paste into
+the playground.
+
+1. Copy the **BSO visualizer** from the
+   [Tools page](https://jessems.github.io/csdmflow/tools.html#bso-visualizer).
+2. On the instance, paste it into **System Definition › Scripts - Background**
+   (global scope). Set `ROOT` to a business service offering's number (often
+   `BSN…` out of the box, as offerings share the number counter with services)
+   or its sys_id, and run it. It only reads.
+3. Copy the source it prints between `--- csdmflow ---` and `--- playground ---`.
+4. Paste it into the [playground](https://jessems.github.io/csdmflow/). Or open
+   the link the script prints, which carries the same source.
+
+The diagram shows the offering, its business service and portfolio, the
+service instances it depends on, their applications, tech offerings and dynamic
+CI groups, and each instance's service map. Every box links back to its record.
+
+[`docs/from-your-instance.md`](docs/from-your-instance.md) walks through one run
+with screenshots, and covers keeping diagrams up to date. The script itself
+lives in [`tools/bg-scripts/`](tools/bg-scripts/).
+
+## Export to draw.io, PowerPoint and Confluence
+
+The playground's **Download as** and **Copy as** menus, and the
+[command line](#command-line), export a diagram:
+
+| To | How | You get |
+|---|---|---|
+| draw.io | **Download as › draw.io**, or `--drawio` | A `.drawio` file to open in draw.io: one editable shape per box, lines glued to their boxes |
+| draw.io | **Copy as › draw.io shapes** | The same shapes on the clipboard, to paste onto an open draw.io canvas |
+| PowerPoint | **Download as › PowerPoint**, or `--pptx` | A `.pptx` with one slide of editable shapes, text inside each box |
+| Confluence | No direct export | See below |
+
+- **PowerPoint has no copy option.** Browsers can't put editable PowerPoint
+  shapes on the clipboard: download the `.pptx`, then copy the diagram from
+  that file into your own deck.
+- **Confluence:** csdmflow has no Confluence export or integration. Use
+  **Download as** or **Copy as › PNG** or **SVG** and add the picture to the
+  page like any image. A PNG has no links to records.
+  To let readers redraw the diagram, put the `.csdm` source or the playground's
+  **Copy link** on the page too.
+- Links to records (`link` lines) carry over into SVG, PowerPoint and draw.io.
+
+
+## Prompt it, get a sourced CSDM architecture review
+
+Give an AI coding agent such as Claude Code a modelling question and csdmflow,
+and you get back an in-depth, sourced review of the CSDM architectures that
+could answer it. For example:
+
+```text
+Help me understand within the CSDM model when something should be a TMSO and
+when it should be a BSO. For instance, we have a service for rolling out and
+running digital signage in the stores of our different subsidiaries. There
+are CIs for the screens (e.g. a 55-inch signage display) and for the media
+players behind them, and the content comes from a Signage CMS cloud service.
+Presumably a subsidiary orders signage for one of its stores, and depending
+on the store format different hardware would be selectable. What would be
+the BSOs, what would be the TMSOs? How should we structure the DCIGs? If
+multiple configurations are possible, compare and contrast. Use csdmflow to
+draw
+```
+
+What comes back:
+
+- **Competing architectures**, each written as a `.csdm` file and drawn with
+  csdmflow.
+- **Trade-offs** per option: impact, cost allocation, upkeep, how the CIs get
+  in.
+- **A recommendation**, and the options to avoid or drop, with the reason.
+- **Citations** to the CSDM 5 white paper, the TBM Council's CSDM paper and
+  the ServiceNow docs.
+
+![The recommended architecture: one service instance per store, populated through a store dynamic CI group](docs/examples/store-signage/c-per-store-sis.svg)
+
+The full review is in [`docs/examples/store-signage/`](docs/examples/store-signage/).
+
 ---
 
 ## Why
@@ -396,6 +476,48 @@ node bin/csdmflow.js <file.csdm|file.gf> [-o out.svg] [--png] [--pptx] [--drawio
 
 `npm test` renders and exports every example and fails on any error.
 `npm run images` regenerates the pictures in this README.
+
+## FAQ
+
+**Does csdmflow read from my ServiceNow instance?**
+No. The playground only draws what you paste or link to it. To get a model out
+of an instance, run the [BSO visualizer](#from-your-servicenow-instance) there
+and copy its output.
+
+**Does the background script change anything on the instance?**
+`bso-visualizer` and `bso-transport` only read. `bso-tag` adds tags, and only
+with `DRY_RUN = false`. See [`tools/bg-scripts/`](tools/bg-scripts/).
+
+**What do I set `ROOT` to?**
+The business service offering's number or sys_id. Out of the box offerings
+have no number prefix of their own and share the `BSN…` counter with business
+and technical services; some instances give offerings their own format. The
+script refuses a tech offering, and a business service's own number: then it
+asks for the number or sys_id of one of its offerings.
+
+**Something I expected is missing from the diagram.**
+Set `DEBUG = true` and run the script again: it also prints the offering's
+relationships and every link it left out, with the reason. Other offerings of
+the same business service are left out on purpose, and a service map is
+followed `MAX_CI_DEPTH` hops (default 5) below its instance.
+
+**Why is a box "Windows Server / 1'250 CIs" instead of the servers?**
+A dynamic CI group's members are counted per class, not read one by one, so
+large groups stay quick. CIs of the same class with the same neighbours share
+one stacked box.
+
+**Is it safe to share the link the script prints?**
+The model travels in the link after the `#`, which browsers don't send to a
+server. Anyone who has the link can still read the names, your instance's
+address and the records' sys_ids. Opening a record needs a login.
+
+**Can I change the layout?**
+Set `LAYOUT` in the script, pick one in the playground, or write a `layout`
+line in the source. See [Layouts](#layouts).
+
+**How do I keep a diagram up to date?**
+Run the script again and export again: nothing updates by itself. See
+[Keeping diagrams up to date](docs/from-your-instance.md#keeping-diagrams-up-to-date).
 
 ## Limitations
 
