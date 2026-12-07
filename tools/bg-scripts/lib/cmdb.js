@@ -224,9 +224,14 @@ var Cmdb = (function () {
   }
 
   /** The sys_id of the service offering with this sys_id or number, or ''. */
-  function findOffering(key) {
+  function findOffering(key) { return findIn('service_offering', key); }
+
+  /** The sys_id of the service of any class (business, technical, offering …) with this sys_id or number, or ''. */
+  function findService(key) { return findIn('cmdb_ci_service', key); }
+
+  function findIn(table, key) {
     key = str(key).replace(/^\s+|\s+$/g, '');
-    var gr = new GlideRecord('service_offering');
+    var gr = new GlideRecord(table);
     if (/^[0-9a-f]{32}$/.test(key)) {
       if (gr.get(key)) return str(gr.getUniqueValue());
     } else {
@@ -239,5 +244,5 @@ var Cmdb = (function () {
 
   function instance() { return str(gs.getProperty('instance_name')); }
 
-  return { read: read, links: links, describeRelations: describeRelations, findOffering: findOffering, instance: instance, baseUrl: baseUrl };
+  return { read: read, links: links, describeRelations: describeRelations, findOffering: findOffering, findService: findService, instance: instance, baseUrl: baseUrl };
 })();

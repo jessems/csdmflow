@@ -355,6 +355,13 @@ check('bso-visualizer: a tech offering is refused', () => {
   ok(!/--- csdmflow ---/.test(text), 'drew it anyway');
 });
 
+check('bso-visualizer: a business service is refused, asking for an offering', () => {
+  const text = runCluster({ ROOT: "'BSN0001'" });
+  ok(/Email \(BSN0001\) is a business service, not an offering\. Set ROOT to the number or sys_id of one of its offerings\./.test(text), text);
+  ok(!/--- csdmflow ---/.test(text), 'drew it anyway');
+  ok(/No service offering with sys_id or number "BSN9999"/.test(runCluster({ ROOT: "'BSN9999'" })), 'unknown number');
+});
+
 check('bso-visualizer: every box links to its record on the instance', () => {
   const text = runCluster({ ROOT: "'SO0001'" });
   const src = /--- csdmflow ---\n([\s\S]*?)\n\*\*\* Script: --- playground/.exec(text)[1];

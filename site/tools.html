@@ -117,7 +117,7 @@
             <h4>How to run it</h4>
             <ol>
               <li>On your instance, open <b>System Definition › Scripts - Background</b>, in the <b>global</b> scope.</li>
-              <li>Paste the script and set <code>ROOT</code> at the top to the offering's number (e.g. <code>'SO0001234'</code>) or sys_id.</li>
+              <li>Paste the script and set <code>ROOT</code> at the top to the offering's number or sys_id. Out of the box, offerings share the <code>BSN…</code> numbers of business and technical services; some instances use a format of their own.</li>
               <li>Select <b>Run script</b>.</li>
               <li>Open the link it prints. The editor shows the diagram, ready to adjust and export.</li>
             </ol>
@@ -136,7 +136,7 @@
             <h4>Settings</h4>
             <table class="settings">
               <tbody>
-                <tr><th>ROOT</th><td>The business service offering to start from: its number or sys_id. A tech offering is refused with a note saying so.</td></tr>
+                <tr><th>ROOT</th><td>The business service offering to start from: its number (often <code>BSN…</code> out of the box) or sys_id. A tech offering is refused with a note saying so, and so is a business service's own number.</td></tr>
                 <tr><th>LAYOUT</th><td><code>cross</code>, <code>tiers</code>, <code>row</code> or <code>lanes</code>; empty for the default. You can also switch it in the editor.</td></tr>
                 <tr><th>MAX_CI_DEPTH</th><td>How many hops a service map is followed below its instance. Default <code>5</code>.</td></tr>
                 <tr><th>DEBUG</th><td><code>true</code> also prints the offering's relationships and every link left out, with the reason. Useful when something you expect is missing.</td></tr>
@@ -192,8 +192,8 @@
                 <tr><th>SERVICES</th><td>An array of business services, each with a <code>name</code>, a <code>number</code> and its <code>offerings</code>, each with a <code>name</code> and a <code>number</code>:
 <pre class="settings-example">[
   { "name": "Email", "number": "BSN0001001", "offerings": [
-    { "name": "Email Standard", "number": "SO0001234" },
-    { "name": "Email Premium", "number": "SO0001235" }
+    { "name": "Email Standard", "number": "BSN0001002" },
+    { "name": "Email Premium", "number": "BSN0001005" }
   ] }
 ]</pre>
 The names are there to read; the numbers decide. A warning says when a name differs from the instance's, or an offering isn't one of its service's. Tech offerings and unknown ones are left out with a warning.</td></tr>

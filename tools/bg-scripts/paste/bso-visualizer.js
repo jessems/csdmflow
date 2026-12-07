@@ -1,5 +1,5 @@
 // Built from tools/bg-scripts/bso-visualizer.js by tools/bg-scripts/build.js; edit that, not this.
-var SCRIPT_VERSION = '83368431';
+var SCRIPT_VERSION = '088c372e';
 // BSO visualizer — everything around one service offering, as a csdmflow diagram.
 //
 // Paste tools/bg-scripts/paste/bso-visualizer.js (not this file) into
@@ -17,7 +17,7 @@ var SCRIPT_VERSION = '83368431';
 // offerings' services and other groups, and each instance's service map,
 // downwards.
 
-var ROOT = '';            // the business service offering's sys_id or number, e.g. 'SO0001234'
+var ROOT = '';            // the business service offering's number (often BSN… out of the box) or sys_id
 var LAYOUT = '';          // '' (csdmflow's default), 'cross', 'tiers', 'row' or 'lanes'
 var MAX_CI_DEPTH = 5;     // hops a service map is followed below its instance
 var DEBUG = false;        // also print the offering's relationships and every link left out, and why
@@ -46,7 +46,7 @@ var DEBUG = false;        // also print the offering's relationships and every l
  * @property {string} name
  * @property {string} [table]       sys_class_name, e.g. "cmdb_ci_win_server"
  * @property {string} [className]   the class's label, e.g. "Windows Server"; a CI's box title
- * @property {string} [number]      e.g. a service offering's "SO0001234"
+ * @property {string} [number]      a service offering's: often "BSN…" out of the box
  * @property {number} [count]       CIs only: stands in for this many CIs of the class, e.g. a
  *                                  group's members; then id is made up and name is empty
  * @property {string} [url]         where the record opens on the instance; the box links there
@@ -479,7 +479,7 @@ if (typeof module !== 'undefined' && module.exports) {
  * @property {string[]} ancestors      the class and every class it extends
  * @property {string} name
  * @property {string} [classLabel]     the class's label, e.g. "Windows Server"
- * @property {string} [number]         offerings: e.g. "SO0001234"
+ * @property {string} [number]         offerings: often "BSN…" out of the box
  * @property {string} [parentId]       offerings: their parent service
  * @property {number} [count]          stands in for this many CIs of the class (a group's members), not one record
  * @property {string} [url]            where the record (or the list behind a count) opens on the instance
@@ -879,9 +879,14 @@ var Cmdb = (function () {
   }
 
   /** The sys_id of the service offering with this sys_id or number, or ''. */
-  function findOffering(key) {
+  function findOffering(key) { return findIn('service_offering', key); }
+
+  /** The sys_id of the service of any class (business, technical, offering …) with this sys_id or number, or ''. */
+  function findService(key) { return findIn('cmdb_ci_service', key); }
+
+  function findIn(table, key) {
     key = str(key).replace(/^\s+|\s+$/g, '');
-    var gr = new GlideRecord('service_offering');
+    var gr = new GlideRecord(table);
     if (/^[0-9a-f]{32}$/.test(key)) {
       if (gr.get(key)) return str(gr.getUniqueValue());
     } else {
@@ -894,7 +899,7 @@ var Cmdb = (function () {
 
   function instance() { return str(gs.getProperty('instance_name')); }
 
-  return { read: read, links: links, describeRelations: describeRelations, findOffering: findOffering, instance: instance, baseUrl: baseUrl };
+  return { read: read, links: links, describeRelations: describeRelations, findOffering: findOffering, findService: findService, instance: instance, baseUrl: baseUrl };
 })();
 // ---- end lib/cmdb.js ----
 (function () {
@@ -903,7 +908,17 @@ var Cmdb = (function () {
   if (!ROOT) return gs.print('Set ROOT to a service offering\'s sys_id or number first.');
   var rootId = Cmdb.findOffering(ROOT);
   var root = rootId && Cmdb.read([rootId])[rootId];
-  if (!root) return gs.print('No service offering with sys_id or number "' + ROOT + '".');
+  if (!root) {
+    // out of the box, services and offerings share the BSN number counter, so a
+    // service's number is easy to mistake for its offering's
+    var svcId = Cmdb.findService(ROOT);
+    var svc = svcId && Cmdb.read([svcId])[svcId];
+    if (svc && svc.ancestors.indexOf('cmdb_ci_service_business') >= 0) {
+      return gs.print(svc.name + ' (' + ROOT + ') is a business service, not an offering. ' +
+        'Set ROOT to the number or sys_id of one of its offerings.');
+    }
+    return gs.print('No service offering with sys_id or number "' + ROOT + '".');
+  }
   var kind = CsdmWalk.classify(root);
   if (kind !== 'BSO') {
     return gs.print(root.name + ' (' + (root.number || rootId) + ') is ' +
