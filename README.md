@@ -90,18 +90,38 @@ The playground's **Download as** and **Copy as** menus, and the
 - Links to records (`link` lines) carry over into SVG, PowerPoint and draw.io.
 
 
-## Example: brainstorm design options with an AI agent
+## Prompt it, get a sourced CSDM architecture review
 
-Because a model is plain text, an AI coding agent can write one, draw it and
-compare it with the next. In
-[`docs/examples/store-signage/`](docs/examples/store-signage/), Claude Code is
-asked how to model in-store digital signage for a retail company with
-subsidiaries: what are the business and tech offerings, and how should the
-dynamic CI groups and service instances be structured? It drew each option with
-csdmflow and compared them. The page has the prompt, the options and the
-verdict.
+Give an AI coding agent such as Claude Code a modelling question and csdmflow,
+and you get back an in-depth, sourced review of the CSDM architectures that
+could answer it. For example:
 
-![The recommended option: one service instance per store, populated through a store dynamic CI group](docs/examples/store-signage/c-per-store-sis.svg)
+```text
+Help me understand within the CSDM model when something should be a TMSO and
+when it should be a BSO. For instance, we have a service for rolling out and
+running digital signage in the stores of our different subsidiaries. There
+are CIs for the screens (e.g. a 55-inch signage display) and for the media
+players behind them, and the content comes from a Signage CMS cloud service.
+Presumably a subsidiary orders signage for one of its stores, and depending
+on the store format different hardware would be selectable. What would be
+the BSOs, what would be the TMSOs? How should we structure the DCIGs? If
+multiple configurations are possible, compare and contrast. Use csdmflow to
+draw
+```
+
+What comes back:
+
+- **Competing architectures**, each written as a `.csdm` file and drawn with
+  csdmflow.
+- **Trade-offs** per option: impact, cost allocation, upkeep, how the CIs get
+  in.
+- **A recommendation**, and the options to avoid or drop, with the reason.
+- **Citations** to the CSDM 5 white paper, the TBM Council's CSDM paper and
+  the ServiceNow docs.
+
+![The recommended architecture: one service instance per store, populated through a store dynamic CI group](docs/examples/store-signage/c-per-store-sis.svg)
+
+The full review is in [`docs/examples/store-signage/`](docs/examples/store-signage/).
 
 ---
 
