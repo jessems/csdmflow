@@ -1,5 +1,5 @@
 // Built from tools/bg-scripts/bso-tag.js by tools/bg-scripts/build.js; edit that, not this.
-var SCRIPT_VERSION = '0758e430';
+var SCRIPT_VERSION = '607178b1';
 // BSO tag — tags the records that carry the modelling around some business
 // service offerings, so they can be found, filtered and exported by tag.
 //
@@ -15,11 +15,12 @@ var SCRIPT_VERSION = '0758e430';
 // offering Contains instance or group.
 
 // The business services, and the offerings of each to tag around. The names
-// are there to read; the numbers decide (a sys_id works too). For example:
+// are there to read; the numbers decide (a sys_id works too). An offering's
+// number is often BSN… out of the box, like a service's. For example:
 //   var SERVICES = [
 //     { "name": "Email", "number": "BSN0001001", "offerings": [
-//       { "name": "Email Standard", "number": "SO0001234" },
-//       { "name": "Email Premium", "number": "SO0001235" }
+//       { "name": "Email Standard", "number": "BSN0001002" },
+//       { "name": "Email Premium", "number": "BSN0001005" }
 //     ] }
 //   ];
 var SERVICES = [

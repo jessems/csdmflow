@@ -84,7 +84,7 @@ checks a graph against them.
   "version": 1,
   "source": { "script": "bso-visualizer", "instance": "dev12345", "generatedAt": "2026-10-21T07:02:36Z", "root": "<sys_id>" },
   "nodes": [
-    { "id": "<sys_id>", "type": "BSO", "name": "Email Standard", "table": "service_offering", "number": "SO0001" },
+    { "id": "<sys_id>", "type": "BSO", "name": "Email Standard", "table": "service_offering", "number": "BSN0001002" },
     { "id": "<sys_id>", "type": "CI", "name": "ex01", "table": "cmdb_ci_win_server", "className": "Windows Server" }
   ],
   "edges": [

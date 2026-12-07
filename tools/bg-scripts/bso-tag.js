@@ -13,11 +13,12 @@
 // offering Contains instance or group.
 
 // The business services, and the offerings of each to tag around. The names
-// are there to read; the numbers decide (a sys_id works too). For example:
+// are there to read; the numbers decide (a sys_id works too). An offering's
+// number is often BSN… out of the box, like a service's. For example:
 //   var SERVICES = [
 //     { "name": "Email", "number": "BSN0001001", "offerings": [
-//       { "name": "Email Standard", "number": "SO0001234" },
-//       { "name": "Email Premium", "number": "SO0001235" }
+//       { "name": "Email Standard", "number": "BSN0001002" },
+//       { "name": "Email Premium", "number": "BSN0001005" }
 //     ] }
 //   ];
 var SERVICES = [
