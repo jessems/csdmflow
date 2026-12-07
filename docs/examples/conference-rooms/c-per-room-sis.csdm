@@ -1,0 +1,48 @@
+title "Conference rooms: C. one service instance per room, populated through a room DCIG"
+subtitle "Room = cmdb_ci_service_discovered containing a room DCIG (location = room); Small and Large are drawn the same way"
+layout lanes
+
+SP workplace: Workplace Services
+BS meeting-rooms: Meeting Room Services
+BSO medium: Meeting Room - Medium
+
+TMS collab: Collaboration Endpoint Services
+TMSO uc-admin: Teams Room Device Administration
+TMSO display-admin: Commercial Display Administration
+TMSO room-admin: Meeting Room Administration
+
+DCG dcg-yealink: Yealink Teams Room Devices (Technical)
+DCG dcg-displays: Commercial Displays (Technical)
+
+SI room-m: Sub A Room 3.14 [Sub B 2.07, Sub C 1.02]
+SI teams: Microsoft Teams
+
+DCG room-dcg-m: Room 3.14 devices (location = room)
+
+CI(Facility Hardware) fh-m: Yealink RoomPanel
+CI(Computer Peripheral) bar-m: Yealink UVC40
+CI(Computer Peripheral) d-m: Samsung PM55H
+
+meeting-rooms -> workplace
+medium -> meeting-rooms
+uc-admin -> collab
+display-admin -> collab
+room-admin -> collab
+
+# consumer side: offering -> room -> room DCIG (contained service) -> devices
+medium -> room-m
+room-m -> teams
+room-m -> room-dcg-m : Contains
+room-dcg-m -> fh-m
+room-dcg-m -> bar-m
+room-dcg-m -> d-m
+
+# provider side: ownership by support team (the only TMS-related DCIGs)
+uc-admin -> dcg-yealink
+display-admin -> dcg-displays
+dcg-yealink -> fh-m
+dcg-yealink -> bar-m
+dcg-displays -> d-m
+
+# the TMSOs contain the room
+room-admin -> room-m
