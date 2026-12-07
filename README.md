@@ -94,14 +94,14 @@ The playground's **Download as** and **Copy as** menus, and the
 
 Because a model is plain text, an AI coding agent can write one, draw it and
 compare it with the next. In
-[`docs/examples/conference-rooms/`](docs/examples/conference-rooms/), Claude
-Code is asked how to model a meeting-room service for a company with
+[`docs/examples/store-signage/`](docs/examples/store-signage/), Claude Code is
+asked how to model in-store digital signage for a retail company with
 subsidiaries: what are the business and tech offerings, and how should the
 dynamic CI groups and service instances be structured? It drew each option with
 csdmflow and compared them. The page has the prompt, the options and the
 verdict.
 
-![The recommended option: one service instance per room, populated through a room dynamic CI group](docs/examples/conference-rooms/c-per-room-sis.svg)
+![The recommended option: one service instance per store, populated through a store dynamic CI group](docs/examples/store-signage/c-per-store-sis.svg)
 
 ---
 

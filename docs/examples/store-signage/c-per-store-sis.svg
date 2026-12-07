@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1854 708" width="1854" height="708" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+<defs>
+<marker id="arw-73c26a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#73c26a"/></marker>
+<marker id="arw-f0ac45" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#f0ac45"/></marker>
+<marker id="arw-e9ebed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#e9ebed"/></marker>
+<linearGradient id="gf-bg" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#112c40"/><stop offset="1" stop-color="#204242"/></linearGradient>
+</defs>
+<rect x="0" y="0" width="1854" height="708" fill="url(#gf-bg)"/>
+<text x="30" y="56" font-size="30" font-weight="700" fill="#ffffff">Store signage: C. one service instance per store, populated through a store DCIG</text>
+<text x="1654" y="44" font-size="14" font-weight="700" fill="#ffffff">Domains</text>
+<rect x="1654" y="56" width="18" height="10" fill="#f0ac45"/>
+<text x="1680" y="65" font-size="11" fill="#ffffff">Service Delivery</text>
+<rect x="1654" y="72" width="18" height="10" fill="#73c26a"/>
+<text x="1680" y="81" font-size="11" fill="#ffffff">Service Consumption</text>
+<rect x="1414" y="30" width="220" height="55" fill="none" stroke="#ffffff" stroke-width="1"/>
+<path d="M 1428 39.42857142857143 L 1428 69.28571428571428" stroke="#e9ebed" stroke-width="2" marker-end="url(#arw-e9ebed)"/>
+<text x="1438" y="50" font-size="10" fill="#ffffff">Relationship</text>
+<path d="M 1538 39.42857142857143 L 1538 69.28571428571428" stroke="#e9ebed" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arw-e9ebed)"/>
+<text x="1548" y="50" font-size="10" fill="#ffffff">References</text>
+<text x="30" y="82" font-size="15" font-weight="600" fill="#ffffff">Store = cmdb_ci_service_discovered containing a store DCIG (location = store); Small and Flagship are drawn the same way</text>
+<g data-id="store-s">
+<rect x="748" y="291" width="112" height="83" rx="6" fill="#ca903a" stroke="#f6c983" stroke-width="2"/>
+</g>
+<g data-id="store-s">
+<text x="854" y="370" text-anchor="end" font-size="9.3" font-weight="600" fill="#0b0b0b">Sub C 037</text>
+</g>
+<g data-id="store-s">
+<rect x="728" y="278" width="112" height="83" rx="6" fill="#dd9e3f" stroke="#f6c983" stroke-width="2"/>
+</g>
+<g data-id="store-s">
+<text x="834" y="357" text-anchor="end" font-size="9.3" font-weight="600" fill="#0b0b0b">Sub B 211</text>
+</g>
+<path d="M 1216 348 L 1216 389 L 784 389 A 6 6 0 0 0 772 389 L 764 389 L 764 348" fill="none" stroke="#73c26a" stroke-width="2" marker-end="url(#arw-73c26a)"/>
+<path d="M 820 306.5 L 934 306.5" fill="none" stroke="#f0ac45" stroke-width="2" marker-end="url(#arw-f0ac45)"/>
+<path d="M 778 348 L 778 430" fill="none" stroke="#f0ac45" stroke-width="2" marker-end="url(#arw-f0ac45)"/>
+<path d="M 764 513 L 764 595" fill="none" stroke="#f0ac45" stroke-width="2" marker-end="url(#arw-f0ac45)"/>
+<path d="M 990 554 L 990 595" fill="none" stroke="#f0ac45" stroke-width="2" marker-end="url(#arw-f0ac45)"/>
+<path d="M 764 513 L 764 554 L 990 554" fill="none" stroke="#f0ac45" stroke-width="2"/>
+<path d="M 538 513 L 538 554 L 758 554 A 6 6 0 0 1 770 554 L 990 554" fill="none" stroke="#f0ac45" stroke-width="2"/>
+<path d="M 368 636.5 L 482 636.5" fill="none" stroke="#f0ac45" stroke-width="2" marker-end="url(#arw-f0ac45)"/>
+<path d="M 368 471.5 L 482 471.5" fill="none" stroke="#f0ac45" stroke-width="2" marker-end="url(#arw-f0ac45)"/>
+<path d="M 594 636.5 L 708 636.5" fill="none" stroke="#f0ac45" stroke-width="2" marker-end="url(#arw-f0ac45)"/>
+<path d="M 368 306.5 L 708 306.5" fill="none" stroke="#f0ac45" stroke-width="2" marker-end="url(#arw-f0ac45)"/>
+<path d="M 1442 265 L 1442 183" fill="none" stroke="#e9ebed" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arw-e9ebed)"/>
+<path d="M 1272 306.5 L 1386 306.5" fill="none" stroke="#e9ebed" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arw-e9ebed)"/>
+<path d="M 256 636.5 L 86 636.5 L 86 513" fill="none" stroke="#e9ebed" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arw-e9ebed)"/>
+<path d="M 256 471.5 L 142 471.5" fill="none" stroke="#e9ebed" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arw-e9ebed)"/>
+<path d="M 312 348 L 312 389 L 86 389 L 86 430" fill="none" stroke="#e9ebed" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arw-e9ebed)"/>
+<circle cx="764" cy="554" r="2.5" fill="#f0ac45"/>
+<g data-id="retail">
+<rect x="1386" y="100" width="112" height="83" rx="6" fill="#73c26a" stroke="#a3d99c" stroke-width="2"/>
+<text x="1442" y="133.1" text-anchor="middle" font-size="11" font-weight="700" fill="#0b0b0b">Service</text>
+<text x="1442" y="146.5" text-anchor="middle" font-size="11" font-weight="700" fill="#0b0b0b">Portfolio</text>
+<text x="1442" y="159.9" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">Retail Services</text>
+</g>
+<g data-id="store-admin">
+<rect x="256" y="265" width="112" height="83" rx="6" fill="#b88c44" stroke="#d2ad72" stroke-width="2"/>
+<text x="312" y="291.4" text-anchor="middle" font-size="11" font-weight="700" fill="#0b0b0b">Tech Mgmt</text>
+<text x="312" y="304.8" text-anchor="middle" font-size="11" font-weight="700" fill="#0b0b0b">Service Offering</text>
+<text x="312" y="318.2" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">In-Store Signage</text>
+<text x="312" y="331.6" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">Administration</text>
+</g>
+<g data-id="store-s">
+<rect x="708" y="265" width="112" height="83" rx="6" fill="#f0ac45" stroke="#f6c983" stroke-width="2"/>
+<text x="764" y="304.8" text-anchor="middle" font-size="11" font-weight="700" fill="#0b0b0b">Service Instance</text>
+<text x="764" y="318.2" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">Sub A Store 104</text>
+</g>
+<g data-id="cms">
+<rect x="934" y="265" width="112" height="83" rx="6" fill="#f0ac45" stroke="#f6c983" stroke-width="2"/>
+<text x="990" y="304.8" text-anchor="middle" font-size="11" font-weight="700" fill="#0b0b0b">Service Instance</text>
+<text x="990" y="318.2" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">Signage CMS</text>
+</g>
+<g data-id="standard">
+<rect x="1160" y="265" width="112" height="83" rx="6" fill="#73c26a" stroke="#a3d99c" stroke-width="2"/>
+<text x="1216" y="291.4" text-anchor="middle" font-size="11" font-weight="700" fill="#0b0b0b">Business Service</text>
+<text x="1216" y="304.8" text-anchor="middle" font-size="11" font-weight="700" fill="#0b0b0b">Offering</text>
+<text x="1216" y="318.2" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">Store Signage -</text>
+<text x="1216" y="331.6" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">Standard</text>
+</g>
+<g data-id="signage">
+<rect x="1386" y="265" width="112" height="83" rx="6" fill="#73c26a" stroke="#a3d99c" stroke-width="2"/>
+<text x="1442" y="298.1" text-anchor="middle" font-size="11" font-weight="700" fill="#0b0b0b">Business Service</text>
+<text x="1442" y="311.5" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">Store Signage</text>
+<text x="1442" y="324.9" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">Services</text>
+</g>
+<g data-id="endpoints">
+<rect x="30" y="430" width="112" height="83" rx="6" fill="#f0ac45" stroke="#f6c983" stroke-width="2"/>
+<text x="86" y="456.4" text-anchor="middle" font-size="11" font-weight="700" fill="#0b0b0b">Tech Mgmt</text>
+<text x="86" y="469.8" text-anchor="middle" font-size="11" font-weight="700" fill="#0b0b0b">Service</text>
+<text x="86" y="483.2" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">Signage Endpoint</text>
+<text x="86" y="496.6" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">Services</text>
+</g>
+<g data-id="display-admin">
+<rect x="256" y="430" width="112" height="83" rx="6" fill="#b88c44" stroke="#d2ad72" stroke-width="2"/>
+<text x="312" y="456.4" text-anchor="middle" font-size="11" font-weight="700" fill="#0b0b0b">Tech Mgmt</text>
+<text x="312" y="469.8" text-anchor="middle" font-size="11" font-weight="700" fill="#0b0b0b">Service Offering</text>
+<text x="312" y="483.2" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">Signage Display</text>
+<text x="312" y="496.6" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">Administration</text>
+</g>
+<g data-id="dcg-displays">
+<rect x="482" y="430" width="112" height="83" rx="6" fill="#b88c44" stroke="#d2ad72" stroke-width="2"/>
+<text x="538" y="463.1" text-anchor="middle" font-size="11" font-weight="700" fill="#0b0b0b">Dynamic CI Group</text>
+<text x="538" y="476.5" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">Signage Displays</text>
+<text x="538" y="489.9" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">(Technical)</text>
+</g>
+<g data-id="store-dcg-s">
+<rect x="708" y="430" width="112" height="83" rx="6" fill="#b88c44" stroke="#d2ad72" stroke-width="2"/>
+<text x="764" y="449.7" text-anchor="middle" font-size="11" font-weight="700" fill="#0b0b0b">Dynamic CI Group</text>
+<text x="764" y="463.1" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">Store 104</text>
+<text x="764" y="476.5" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">devices</text>
+<text x="764" y="489.9" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">(location =</text>
+<text x="764" y="503.3" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">store)</text>
+</g>
+<g data-id="player-admin">
+<rect x="256" y="595" width="112" height="83" rx="6" fill="#b88c44" stroke="#d2ad72" stroke-width="2"/>
+<text x="312" y="621.4" text-anchor="middle" font-size="11" font-weight="700" fill="#0b0b0b">Tech Mgmt</text>
+<text x="312" y="634.8" text-anchor="middle" font-size="11" font-weight="700" fill="#0b0b0b">Service Offering</text>
+<text x="312" y="648.2" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">Media Player</text>
+<text x="312" y="661.6" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">Administration</text>
+</g>
+<g data-id="dcg-players">
+<rect x="482" y="595" width="112" height="83" rx="6" fill="#b88c44" stroke="#d2ad72" stroke-width="2"/>
+<text x="538" y="621.4" text-anchor="middle" font-size="11" font-weight="700" fill="#0b0b0b">Dynamic CI Group</text>
+<text x="538" y="634.8" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">Signage Media</text>
+<text x="538" y="648.2" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">Players</text>
+<text x="538" y="661.6" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">(Technical)</text>
+</g>
+<g data-id="player-s">
+<rect x="708" y="595" width="112" height="83" rx="6" fill="#f0ac45" stroke="#f6c983" stroke-width="2"/>
+<text x="764" y="628.1" text-anchor="middle" font-size="11" font-weight="700" fill="#0b0b0b">Computer</text>
+<text x="764" y="641.5" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">Signage Media</text>
+<text x="764" y="654.9" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">Player</text>
+</g>
+<g data-id="display-s">
+<rect x="934" y="595" width="112" height="83" rx="6" fill="#f0ac45" stroke="#f6c983" stroke-width="2"/>
+<text x="990" y="628.1" text-anchor="middle" font-size="11" font-weight="700" fill="#0b0b0b">Display Hardware</text>
+<text x="990" y="641.5" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">55-inch Signage</text>
+<text x="990" y="654.9" text-anchor="middle" font-size="11" font-weight="400" fill="#0b0b0b">Display</text>
+</g>
+<text x="990" y="385" text-anchor="middle" font-size="9.4" font-weight="600" fill="#ffffff" stroke="#112c40" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Depends On</text>
+<text x="899.8" y="302.5" text-anchor="middle" font-size="9.4" font-weight="600" fill="#ffffff" stroke="#112c40" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Depends On</text>
+<text x="783" y="408.2" text-anchor="start" font-size="9.4" font-weight="600" fill="#ffffff" stroke="#112c40" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Contains</text>
+<text x="769" y="540.4" text-anchor="start" font-size="9.4" font-weight="600" fill="#ffffff" stroke="#112c40" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Query based Contains</text>
+<text x="673.6" y="550" text-anchor="middle" font-size="9.4" font-weight="600" fill="#ffffff" stroke="#112c40" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Query based Contains</text>
+<text x="425" y="632.5" text-anchor="middle" font-size="9.4" font-weight="600" fill="#ffffff" stroke="#112c40" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Contains</text>
+<text x="425" y="467.5" text-anchor="middle" font-size="9.4" font-weight="600" fill="#ffffff" stroke="#112c40" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Contains</text>
+<text x="651" y="632.5" text-anchor="middle" font-size="9.4" font-weight="600" fill="#ffffff" stroke="#112c40" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Query based Contains</text>
+<text x="538" y="302.5" text-anchor="middle" font-size="9.4" font-weight="600" fill="#ffffff" stroke="#112c40" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Contains</text>
+<text x="1447" y="226.8" text-anchor="start" font-size="9.4" font-weight="600" fill="#ffffff" stroke="#112c40" stroke-width="3" stroke-linejoin="round" paint-order="stroke">References</text>
+<text x="1329" y="302.5" text-anchor="middle" font-size="9.4" font-weight="600" fill="#ffffff" stroke="#112c40" stroke-width="3" stroke-linejoin="round" paint-order="stroke">References</text>
+<text x="171" y="632.5" text-anchor="middle" font-size="9.4" font-weight="600" fill="#ffffff" stroke="#112c40" stroke-width="3" stroke-linejoin="round" paint-order="stroke">References</text>
+<text x="199" y="467.5" text-anchor="middle" font-size="9.4" font-weight="600" fill="#ffffff" stroke="#112c40" stroke-width="3" stroke-linejoin="round" paint-order="stroke">References</text>
+<text x="199" y="385" text-anchor="middle" font-size="9.4" font-weight="600" fill="#ffffff" stroke="#112c40" stroke-width="3" stroke-linejoin="round" paint-order="stroke">References</text>
+</svg>

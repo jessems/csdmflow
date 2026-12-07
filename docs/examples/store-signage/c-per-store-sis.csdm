@@ -1,0 +1,45 @@
+title "Store signage: C. one service instance per store, populated through a store DCIG"
+subtitle "Store = cmdb_ci_service_discovered containing a store DCIG (location = store); Small and Flagship are drawn the same way"
+layout lanes
+
+SP retail: Retail Services
+BS signage: Store Signage Services
+BSO standard: Store Signage - Standard
+
+TMS endpoints: Signage Endpoint Services
+TMSO player-admin: Media Player Administration
+TMSO display-admin: Signage Display Administration
+TMSO store-admin: In-Store Signage Administration
+
+DCG dcg-players: Signage Media Players (Technical)
+DCG dcg-displays: Signage Displays (Technical)
+
+SI store-s: Sub A Store 104 [Sub B 211, Sub C 037]
+SI cms: Signage CMS
+
+DCG store-dcg-s: Store 104 devices (location = store)
+
+CI(Computer) player-s: Signage Media Player
+CI(Display Hardware) display-s: 55-inch Signage Display
+
+signage -> retail
+standard -> signage
+player-admin -> endpoints
+display-admin -> endpoints
+store-admin -> endpoints
+
+# consumer side: offering -> store -> store DCIG (contained service) -> devices
+standard -> store-s
+store-s -> cms
+store-s -> store-dcg-s : Contains
+store-dcg-s -> player-s
+store-dcg-s -> display-s
+
+# provider side: devices by the group that supports them (by model or type)
+player-admin -> dcg-players
+display-admin -> dcg-displays
+dcg-players -> player-s
+dcg-displays -> display-s
+
+# the store-level tech offering contains the stores
+store-admin -> store-s
